@@ -17,6 +17,7 @@ import {
   getTopRankBadgeClass,
 } from '../data/students';
 import { GradeDonutChart } from './GradeDonutChart';
+import { TourTargetId } from './GuidedTour';
 
 export type StatusFilter = 'all' | 'top5' | 'approved' | 'alert';
 export type SortField = 'rank' | 'nombre' | 'apellido' | ModuleKey | 'average';
@@ -30,6 +31,7 @@ interface GradesTableProps {
   sortField: SortField;
   sortDir: SortDirection;
   hasModifications: boolean;
+  activeTourTarget?: TourTargetId | null;
   onFilterChange: (filter: StatusFilter) => void;
   onSortChange: (field: SortField, dir: SortDirection) => void;
   onSelectStudent: (id: string) => void;
@@ -46,6 +48,7 @@ export function GradesTable({
   sortField,
   sortDir,
   hasModifications,
+  activeTourTarget = null,
   onFilterChange,
   onSortChange,
   onSelectStudent,
@@ -158,9 +161,16 @@ export function GradesTable({
   ];
 
   return (
-    <section id="calificaciones" className="space-y-5">
+    <section
+      id="calificaciones"
+      className={`space-y-5 rounded-3xl transition-all ${
+        activeTourTarget === 'full-table'
+          ? 'ring-2 ring-blue-600/85 ring-offset-4 bg-blue-50/20 p-1.5 -m-1.5'
+          : ''
+      }`}
+    >
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12 items-stretch">
-        <div className="glass-panel rounded-3xl p-5 sm:p-6 xl:col-span-7 flex flex-col justify-between">
+        <div className="glass-panel rounded-3xl p-5 sm:p-6 xl:col-span-7 flex flex-col justify-between min-w-0 overflow-hidden">
           <div>
             <h1 className="font-display text-xl sm:text-2xl font-bold text-slate-950">
               Lista Completa de Estudiantes y Notas
@@ -217,7 +227,7 @@ export function GradesTable({
           </div>
         </div>
 
-        <div className="glass-panel rounded-3xl p-5 sm:p-6 xl:col-span-5">
+        <div className="glass-panel rounded-3xl p-5 sm:p-6 xl:col-span-5 min-w-0 overflow-hidden">
           <GradeDonutChart
             students={filteredAndSorted.length > 0 ? filteredAndSorted : students}
             title="Resumen de notas mostradas"

@@ -84,8 +84,8 @@ export function GradeDonutChart({
     return { total, segments };
   }, [students]);
 
-  const size = compact ? 168 : 196;
-  const strokeWidth = compact ? 24 : 28;
+  const size = compact ? 156 : 180;
+  const strokeWidth = compact ? 22 : 26;
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
   const center = size / 2;
@@ -107,8 +107,8 @@ export function GradeDonutChart({
     : null;
 
   return (
-    <div className="flex flex-col justify-between h-full">
-      <div>
+    <div className="@container flex flex-col justify-between h-full min-w-0">
+      <div className="min-w-0">
         <h3 className="font-display text-base font-semibold text-slate-950">
           {title}
         </h3>
@@ -118,11 +118,7 @@ export function GradeDonutChart({
         </p>
       </div>
 
-      <div
-        className={`mt-4 flex flex-col items-center gap-5 ${
-          compact ? 'sm:flex-row' : 'sm:flex-row lg:flex-col xl:flex-row'
-        }`}
-      >
+      <div className="mt-4 flex flex-col items-center gap-4 @[470px]:flex-row @[470px]:items-center min-w-0">
         <div className="relative shrink-0" style={{ width: size, height: size }}>
           <svg
             width={size}
@@ -178,7 +174,7 @@ export function GradeDonutChart({
           </div>
         </div>
 
-        <div className="w-full flex-1 space-y-2.5">
+        <div className="w-full min-w-0 flex-1 space-y-2">
           {stats.segments.map((seg) => {
             const isHovered = hoveredId === seg.id;
             return (
@@ -186,17 +182,17 @@ export function GradeDonutChart({
                 key={seg.id}
                 onMouseEnter={() => setHoveredId(seg.id)}
                 onMouseLeave={() => setHoveredId(null)}
-                className={`flex items-center justify-between gap-3 rounded-xl px-3 py-2 transition-colors cursor-default ${
+                className={`flex items-center justify-between gap-2.5 rounded-xl px-3 py-2 transition-colors cursor-default min-w-0 ${
                   isHovered ? 'bg-white/95' : 'bg-white/65'
                 }`}
               >
-                <div className="flex items-center gap-2.5 min-w-0">
+                <div className="flex items-center gap-2.5 min-w-0 flex-1">
                   <span
                     className={`h-3.5 w-3.5 shrink-0 rounded-sm ${seg.swatchClass}`}
                     aria-hidden="true"
                   />
                   <div className="min-w-0">
-                    <span className={`block text-xs font-bold truncate ${seg.textClass}`}>
+                    <span className={`block text-xs font-bold leading-snug ${seg.textClass}`}>
                       {seg.label}
                     </span>
                     <span className="block text-[11px] font-medium text-slate-600 font-mono-tabular">
@@ -204,7 +200,7 @@ export function GradeDonutChart({
                     </span>
                   </div>
                 </div>
-                <div className="text-right shrink-0 font-mono-tabular">
+                <div className="text-right shrink-0 font-mono-tabular whitespace-nowrap">
                   <span className={`block text-xs font-bold ${seg.textClass}`}>
                     {seg.count} {seg.count === 1 ? 'nota' : 'notas'}
                   </span>

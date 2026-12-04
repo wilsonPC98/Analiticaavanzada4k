@@ -99,17 +99,17 @@ export function AnalyticsCharts({
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         {/* Gráfico 1: Promedio y Aprobados por Módulo */}
-        <div className="glass-panel rounded-3xl p-5 sm:p-6 xl:col-span-6 flex flex-col justify-between">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className="neu-inset flex h-9 w-9 items-center justify-center rounded-xl text-blue-700">
+        <div className="glass-panel rounded-3xl p-5 sm:p-6 xl:col-span-6 flex flex-col justify-between min-w-0 overflow-hidden">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between min-w-0">
+            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+              <div className="neu-inset flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-blue-700">
                 <BarChart3 className="h-4 w-4" aria-hidden="true" />
               </div>
-              <div>
-                <h3 className="font-display text-base font-semibold text-slate-950">
+              <div className="min-w-0">
+                <h3 className="font-display text-base font-semibold text-slate-950 truncate">
                   Notas por Módulo (M1 al M6)
                 </h3>
-                <p className="text-xs text-slate-700">
+                <p className="text-xs text-slate-700 truncate">
                   {activeBarMod
                     ? `${activeBarMod.label}: Prom. ${activeBarMod.average.toFixed(2)} · Pasaron ${activeBarMod.passRate.toFixed(1)}% · Más baja ${activeBarMod.min}`
                     : 'Pasa el ratón por encima de una barra para ver el resumen'}
@@ -120,7 +120,7 @@ export function AnalyticsCharts({
             <div
               role="group"
               aria-label="Qué ver en el gráfico de módulos"
-              className="neu-inset inline-flex items-center rounded-xl p-1 self-start sm:self-auto"
+              className="neu-inset inline-flex items-center rounded-xl p-1 self-start sm:self-auto shrink-0"
             >
               <button
                 type="button"
@@ -285,9 +285,9 @@ export function AnalyticsCharts({
         </div>
 
         {/* Gráfico 2: Comparar un estudiante con el grupo */}
-        <div className="glass-panel rounded-3xl p-5 sm:p-6 xl:col-span-6 flex flex-col justify-between">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2.5 min-w-0">
+        <div className="glass-panel rounded-3xl p-5 sm:p-6 xl:col-span-6 flex flex-col justify-between min-w-0 overflow-hidden">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between min-w-0">
+            <div className="flex items-center gap-2.5 min-w-0 flex-1">
               <div className="neu-inset flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-emerald-700">
                 <LineChart className="h-4 w-4" aria-hidden="true" />
               </div>

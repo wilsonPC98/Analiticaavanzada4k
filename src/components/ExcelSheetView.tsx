@@ -17,10 +17,12 @@ import {
   createEmptyStudent,
   parseExcelText,
 } from '../data/students';
+import { TourTargetId } from './GuidedTour';
 
 interface ExcelSheetViewProps {
   students: StudentRecord[];
   hasModifications: boolean;
+  activeTourTarget?: TourTargetId | null;
   onReplaceAllStudents: (next: StudentRecord[], message?: string) => void;
   onAppendStudents: (added: StudentRecord[]) => void;
   onResetToSample: () => void;
@@ -43,6 +45,7 @@ const SHEET_COLUMNS: { key: SheetColumnKey; label: string; letter: string; isNum
 export function ExcelSheetView({
   students,
   hasModifications,
+  activeTourTarget = null,
   onReplaceAllStudents,
   onAppendStudents,
   onResetToSample,
@@ -183,9 +186,15 @@ export function ExcelSheetView({
   };
 
   return (
-    <section className="space-y-5">
+    <section
+      className={`space-y-5 rounded-3xl transition-all ${
+        activeTourTarget === 'excel-grid'
+          ? 'ring-2 ring-blue-600/85 ring-offset-4 bg-blue-50/20 p-1.5 -m-1.5'
+          : ''
+      }`}
+    >
       {/* Encabezado y botones sencillos tipo Excel */}
-      <div className="glass-panel rounded-3xl p-5 sm:p-6 space-y-4">
+      <div className="glass-panel rounded-3xl p-5 sm:p-6 space-y-4 min-w-0 overflow-hidden">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h1 className="font-display text-xl sm:text-2xl font-bold text-slate-950">
@@ -318,7 +327,7 @@ export function ExcelSheetView({
       </div>
 
       {/* Cuadrícula interactiva estilo Excel */}
-      <div className="glass-panel rounded-3xl overflow-hidden">
+      <div className="glass-panel rounded-3xl min-w-0 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left">
             <thead>

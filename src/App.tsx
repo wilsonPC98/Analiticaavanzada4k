@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Compass, X } from 'lucide-react';
 import { Sidebar, DashboardSection } from './components/Sidebar';
 import { TopBar } from './components/TopBar';
 import { KpiSection } from './components/KpiSection';
@@ -13,6 +13,7 @@ import {
 import { ExcelSheetView } from './components/ExcelSheetView';
 import { ExternalDownloadPage } from './components/ExternalDownloadPage';
 import { OfflineIndicator } from './components/OfflineIndicator';
+import { GuidedTour, TOUR_STEPS, TourTargetId } from './components/GuidedTour';
 import {
   EXAMPLE_DATASETS,
   ExampleDataset,
@@ -25,6 +26,15 @@ import {
 } from './data/students';
 
 const STORAGE_KEY = 'analitica_avanzada_students_v2';
+const GUIDE_DISMISSED_KEY = 'analitica_avanzada_guide_dismissed_v1';
+
+function loadGuideDismissed(): boolean {
+  try {
+    return localStorage.getItem(GUIDE_DISMISSED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 
 function loadInitialStudents(): StudentRecord[] {
   try {
@@ -86,6 +96,15 @@ export default function App() {
   );
   const [selectedStudentId, setSelectedStudentId] = useState<string>(INITIAL_STUDENTS[0].id);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [tourOpen, setTourOpen] = useState<boolean>(false);
+  const [tourStepIndex, setTourStepIndex] = useState<number>(0);
+  const [helperBannerDismissed, setHelperBannerDismissed] = useState<boolean>(
+    loadGuideDismissed
+  );
+
+  const activeTourTarget: TourTargetId | null = tourOpen
+    ? TOUR_STEPS[Math.max(0, Math.min(TOUR_STEPS.length - 1, tourStepIndex))].id
+    : null;
 
   const analytics = useMemo(
     () => computeAnalytics(students, topCount),
@@ -141,7 +160,53 @@ export default function App() {
     if (section === 'lista') {
       setDetailedContextLabel('Lista completa de estudiantes');
     }
+    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+      setSidebarOpen(false);
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleStartTour = () => {
+    setActiveKpiModal(null);
+    setTourStepIndex(0);
+    setTourOpen(true);
+    setActiveSection(TOUR_STEPS[0].section);
+    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+      setSidebarOpen(false);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleTourStepChange = (nextIndex: number) => {
+    const clamped = Math.max(0, Math.min(TOUR_STEPS.length - 1, nextIndex));
+    const step = TOUR_STEPS[clamped];
+    setActiveKpiModal(null);
+    setTourStepIndex(clamped);
+    setActiveSection(step.section);
+    window.setTimeout(() => {
+      if (step.id === 'top-and-charts') {
+        window.scrollTo({ top: 180, behavior: 'smooth' });
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }, 60);
+  };
+
+  const handleDismissHelperBanner = () => {
+    setHelperBannerDismissed(true);
+    try {
+      localStorage.setItem(GUIDE_DISMISSED_KEY, '1');
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
+  const handleCloseTour = (completed?: boolean) => {
+    setTourOpen(false);
+    if (completed) {
+      handleDismissHelperBanner();
+      setToastMessage('Guía completada. Puedes abrirla de nuevo cuando quieras desde «Guía».');
+    }
   };
 
   const handleUpdateGrade = (
@@ -290,19 +355,56 @@ export default function App() {
         onClose={() => setSidebarOpen(false)}
         onSelectSection={handleSelectSection}
         onExportCsv={handleExportCsv}
+        onStartTour={handleStartTour}
       />
 
       <div className="flex-1 min-w-0 flex flex-col gap-6">
         <TopBar
           activeSection={activeSection}
           sidebarOpen={sidebarOpen}
+          highlighted={activeTourTarget === 'top-actions'}
           onOpenSidebar={() => setSidebarOpen(true)}
           onNavigateExcel={() => handleSelectSection('excel')}
           onCopyInviteLink={handleCopyInviteLink}
           onExportCsv={handleExportCsv}
+          onStartTour={handleStartTour}
         />
 
-        <main className="flex-1 space-y-6">
+        <main className="flex-1 space-y-6 min-w-0">
+          {activeSection === 'inicio' && !helperBannerDismissed && !tourOpen && (
+            <div className="glass-panel rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 min-w-0 overflow-hidden">
+              <div className="flex items-center gap-3 min-w-0 flex-1">
+                <div className="neu-inset flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-blue-700">
+                  <Compass className="h-4 w-4" aria-hidden="true" />
+                </div>
+                <p className="text-xs sm:text-sm text-slate-800 leading-snug">
+                  <strong className="text-slate-950">¿Primera vez usando la plataforma?</strong>{' '}
+                  Recorre todas las funciones en 5 pasos sencillos o haz clic en cualquier tarjeta para ver el detalle.
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleStartTour}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white shadow-[0_6px_16px_-4px_rgba(37,99,235,0.45)] hover:bg-blue-700 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Iniciar guía rápida</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDismissHelperBanner}
+                  aria-label="Ocultar aviso de guía"
+                  title="Ocultar"
+                  className="neu-control flex h-8 w-8 items-center justify-center rounded-xl text-slate-700 hover:text-slate-950 cursor-pointer"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          )}
+
           {activeSection === 'inicio' && (
             <KpiSection
               topN={analytics.topN}
@@ -318,6 +420,7 @@ export default function App() {
               bestModule={analytics.bestModule}
               lowestModule={analytics.lowestModule}
               selectedStudentId={selectedStudentId}
+              activeTourTarget={activeTourTarget}
               onChangeTopCount={setTopCount}
               onSelectStudent={setSelectedStudentId}
               onOpenKpiModal={setActiveKpiModal}
@@ -327,7 +430,7 @@ export default function App() {
 
           {activeSection === 'lista' && (
             <div className="space-y-5">
-              <div className="glass-panel rounded-2xl px-4 py-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="glass-panel rounded-2xl px-4 py-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between min-w-0 overflow-hidden">
                 <div className="flex items-center gap-3 min-w-0">
                   <button
                     type="button"
@@ -355,6 +458,7 @@ export default function App() {
                 sortField={sortField}
                 sortDir={sortDir}
                 hasModifications={hasModifications}
+                activeTourTarget={activeTourTarget}
                 onFilterChange={setTableFilter}
                 onSortChange={(field, dir) => {
                   setSortField(field);
@@ -372,6 +476,7 @@ export default function App() {
             <ExcelSheetView
               students={students}
               hasModifications={hasModifications}
+              activeTourTarget={activeTourTarget}
               onReplaceAllStudents={handleReplaceAllStudents}
               onAppendStudents={handleAppendStudents}
               onResetToSample={handleResetToSample}
@@ -384,6 +489,13 @@ export default function App() {
           <span>Analítica Avanzada · {analytics.enriched.length} estudiantes · 6 módulos</span>
           <div className="flex flex-wrap items-center gap-4">
             <span>Verde: 100 · Negro: 80 a 99 · Rojo: menos de 80</span>
+            <button
+              type="button"
+              onClick={handleStartTour}
+              className="font-semibold text-blue-700 hover:underline cursor-pointer"
+            >
+              Guía de uso
+            </button>
             <button
               type="button"
               onClick={openExternalLanding}
@@ -402,13 +514,22 @@ export default function App() {
         onOpenInFullList={handleOpenInFullList}
       />
 
+      <GuidedTour
+        isOpen={tourOpen}
+        stepIndex={tourStepIndex}
+        onChangeStep={handleTourStepChange}
+        onClose={handleCloseTour}
+      />
+
       <OfflineIndicator />
 
       {toastMessage && (
         <div
           role="status"
           aria-live="polite"
-          className="glass-panel fixed bottom-5 right-5 z-40 rounded-2xl px-4 py-3 text-xs font-semibold text-slate-900 shadow-lg"
+          className={`glass-panel fixed bottom-5 z-40 rounded-2xl px-4 py-3 text-xs font-semibold text-slate-900 shadow-lg ${
+            tourOpen ? 'left-5' : 'right-5'
+          }`}
         >
           {toastMessage}
         </div>

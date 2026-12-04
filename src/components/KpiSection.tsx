@@ -16,6 +16,7 @@ import {
 import { GradeDonutChart } from './GradeDonutChart';
 import { AnalyticsCharts } from './AnalyticsCharts';
 import { KpiModalPayload } from './KpiDetailModal';
+import { TourTargetId } from './GuidedTour';
 
 interface KpiSectionProps {
   topN: EnrichedStudent[];
@@ -31,6 +32,7 @@ interface KpiSectionProps {
   bestModule: ModuleSummary;
   lowestModule: ModuleSummary;
   selectedStudentId: string;
+  activeTourTarget?: TourTargetId | null;
   onChangeTopCount: (count: number) => void;
   onSelectStudent: (id: string) => void;
   onOpenKpiModal: (payload: KpiModalPayload) => void;
@@ -51,6 +53,7 @@ export function KpiSection({
   bestModule,
   lowestModule,
   selectedStudentId,
+  activeTourTarget = null,
   onChangeTopCount,
   onSelectStudent,
   onOpenKpiModal,
@@ -94,7 +97,13 @@ export function KpiSection({
   return (
     <section className="space-y-6">
       {/* 4 Tarjetas de Resumen del Grupo */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div
+        className={`grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4 rounded-3xl transition-all ${
+          activeTourTarget === 'kpi-cards'
+            ? 'ring-2 ring-blue-600/85 ring-offset-4 bg-blue-50/25 p-1.5 -m-1.5'
+            : ''
+        }`}
+      >
         <button
           type="button"
           onClick={() =>
@@ -110,21 +119,21 @@ export function KpiSection({
               targetSortDir: 'desc',
             })
           }
-          className="glass-panel group rounded-2xl p-4 sm:p-5 text-left transition-transform duration-150 hover:-translate-y-0.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-600"
+          className="glass-panel group rounded-2xl p-4 sm:p-5 text-left transition-transform duration-150 hover:-translate-y-0.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-600 min-w-0 overflow-hidden"
         >
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
-            <span>Promedio del Grupo</span>
-            <TrendingUp className="h-4 w-4 text-blue-600" aria-hidden="true" />
+          <div className="flex items-center justify-between gap-2 text-xs font-semibold text-slate-700">
+            <span className="truncate">Promedio del Grupo</span>
+            <TrendingUp className="h-4 w-4 shrink-0 text-blue-600" aria-hidden="true" />
           </div>
-          <div className="mt-2 flex items-baseline gap-2">
+          <div className="mt-2 flex items-baseline gap-2 flex-wrap">
             <span className="font-mono-tabular text-3xl font-bold tracking-tight text-slate-950">
               {cohortAverage.toFixed(2)}
             </span>
             <span className="text-xs font-medium text-slate-600">puntos</span>
           </div>
-          <div className="mt-2 flex items-center justify-between text-xs">
+          <div className="mt-2 flex items-center justify-between gap-2 text-xs flex-wrap">
             <span className="text-slate-600 font-medium">{totalStudents} estudiantes</span>
-            <span className="inline-flex items-center gap-1 font-semibold text-blue-700 group-hover:translate-x-0.5 transition-transform">
+            <span className="inline-flex items-center gap-1 font-semibold text-blue-700 group-hover:translate-x-0.5 transition-transform whitespace-nowrap">
               <span>Ver lista</span>
               <ArrowRight className="h-3 w-3" aria-hidden="true" />
             </span>
@@ -146,13 +155,13 @@ export function KpiSection({
               targetSortDir: 'asc',
             })
           }
-          className="glass-panel group rounded-2xl p-4 sm:p-5 text-left transition-transform duration-150 hover:-translate-y-0.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-600"
+          className="glass-panel group rounded-2xl p-4 sm:p-5 text-left transition-transform duration-150 hover:-translate-y-0.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-600 min-w-0 overflow-hidden"
         >
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
-            <span>Aprobaron Todo</span>
-            <CheckCircle2 className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+          <div className="flex items-center justify-between gap-2 text-xs font-semibold text-slate-700">
+            <span className="truncate">Aprobaron Todo</span>
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
           </div>
-          <div className="mt-2 flex items-baseline gap-2">
+          <div className="mt-2 flex items-baseline gap-2 flex-wrap">
             <span className="font-mono-tabular text-3xl font-bold tracking-tight text-slate-950">
               {passRate.toFixed(1)}%
             </span>
@@ -160,9 +169,9 @@ export function KpiSection({
               {fullyApprovedCount} de {totalStudents}
             </span>
           </div>
-          <div className="mt-2 flex items-center justify-between text-xs">
+          <div className="mt-2 flex items-center justify-between gap-2 text-xs flex-wrap">
             <span className="text-slate-600 font-medium">Todas las notas ≥ {PASSING_THRESHOLD}</span>
-            <span className="inline-flex items-center gap-1 font-semibold text-emerald-700 group-hover:translate-x-0.5 transition-transform">
+            <span className="inline-flex items-center gap-1 font-semibold text-emerald-700 group-hover:translate-x-0.5 transition-transform whitespace-nowrap">
               <span>Ver quiénes son</span>
               <ArrowRight className="h-3 w-3" aria-hidden="true" />
             </span>
@@ -185,13 +194,13 @@ export function KpiSection({
               targetSortDir: 'desc',
             })
           }
-          className="glass-panel group rounded-2xl p-4 sm:p-5 text-left transition-transform duration-150 hover:-translate-y-0.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-600"
+          className="glass-panel group rounded-2xl p-4 sm:p-5 text-left transition-transform duration-150 hover:-translate-y-0.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-600 min-w-0 overflow-hidden"
         >
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
-            <span>Mejor Módulo</span>
-            <Award className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+          <div className="flex items-center justify-between gap-2 text-xs font-semibold text-slate-700">
+            <span className="truncate">Mejor Módulo</span>
+            <Award className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
           </div>
-          <div className="mt-2 flex items-baseline gap-2">
+          <div className="mt-2 flex items-baseline gap-2 flex-wrap">
             <span className="font-mono-tabular text-3xl font-bold tracking-tight text-slate-950">
               {bestModule.average.toFixed(2)}
             </span>
@@ -199,11 +208,11 @@ export function KpiSection({
               {bestModule.label}
             </span>
           </div>
-          <div className="mt-2 flex items-center justify-between text-xs">
+          <div className="mt-2 flex items-center justify-between gap-2 text-xs flex-wrap">
             <span className="text-emerald-700 font-semibold font-mono-tabular">
               {bestModule.perfectCount} sacaron 100
             </span>
-            <span className="inline-flex items-center gap-1 font-semibold text-blue-700 group-hover:translate-x-0.5 transition-transform">
+            <span className="inline-flex items-center gap-1 font-semibold text-blue-700 group-hover:translate-x-0.5 transition-transform whitespace-nowrap">
               <span>Ver notas</span>
               <ArrowRight className="h-3 w-3" aria-hidden="true" />
             </span>
@@ -225,13 +234,13 @@ export function KpiSection({
               targetSortDir: 'asc',
             })
           }
-          className="glass-panel group rounded-2xl p-4 sm:p-5 text-left transition-transform duration-150 hover:-translate-y-0.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-600"
+          className="glass-panel group rounded-2xl p-4 sm:p-5 text-left transition-transform duration-150 hover:-translate-y-0.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-600 min-w-0 overflow-hidden"
         >
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
-            <span>Necesitan Apoyo</span>
-            <AlertTriangle className="h-4 w-4 text-rose-700" aria-hidden="true" />
+          <div className="flex items-center justify-between gap-2 text-xs font-semibold text-slate-700">
+            <span className="truncate">Necesitan Apoyo</span>
+            <AlertTriangle className="h-4 w-4 shrink-0 text-rose-700" aria-hidden="true" />
           </div>
-          <div className="mt-2 flex items-baseline gap-2">
+          <div className="mt-2 flex items-baseline gap-2 flex-wrap">
             <span className="font-mono-tabular text-3xl font-bold tracking-tight text-rose-700">
               {alertStudentsCount}
             </span>
@@ -239,11 +248,11 @@ export function KpiSection({
               {alertStudentsCount === 1 ? 'alumno < 80' : 'alumnos < 80'}
             </span>
           </div>
-          <div className="mt-2 flex items-center justify-between text-xs">
+          <div className="mt-2 flex items-center justify-between gap-2 text-xs flex-wrap">
             <span className="text-slate-600 font-medium font-mono-tabular">
               Más bajo: {lowestModule.shortLabel} ({lowestModule.average.toFixed(1)})
             </span>
-            <span className="inline-flex items-center gap-1 font-semibold text-rose-700 group-hover:translate-x-0.5 transition-transform">
+            <span className="inline-flex items-center gap-1 font-semibold text-rose-700 group-hover:translate-x-0.5 transition-transform whitespace-nowrap">
               <span>Revisar lista</span>
               <ArrowRight className="h-3 w-3" aria-hidden="true" />
             </span>
@@ -251,9 +260,16 @@ export function KpiSection({
         </button>
       </div>
 
-      {/* Bloque Central: Mejores Promedios (Top configurable con números a color) + Dona */}
+      {/* Bloque Central + Gráficas Comparativas */}
+      <div
+        className={`space-y-6 rounded-3xl transition-all ${
+          activeTourTarget === 'top-and-charts'
+            ? 'ring-2 ring-blue-600/85 ring-offset-4 bg-blue-50/20 p-1.5 -m-1.5'
+            : ''
+        }`}
+      >
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12 items-stretch">
-        <div className="glass-panel rounded-3xl p-5 sm:p-6 xl:col-span-7 flex flex-col justify-between">
+        <div className="glass-panel rounded-3xl p-5 sm:p-6 xl:col-span-7 flex flex-col justify-between min-w-0 overflow-hidden">
           <div>
             <div className="flex flex-col gap-4 pb-4 border-b border-slate-200/80">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -328,9 +344,9 @@ export function KpiSection({
                     targetSortDir: 'asc',
                   })
                 }
-                className="neu-raised group rounded-2xl px-4 py-2.5 flex items-center justify-between gap-4 cursor-pointer transition-transform duration-150 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-blue-600"
+                className="neu-raised group rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 cursor-pointer transition-transform duration-150 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-blue-600"
               >
-                <div className="flex items-center gap-5">
+                <div className="flex flex-wrap items-center gap-4 sm:gap-5">
                   <div className="text-left">
                     <span className="block text-[11px] font-semibold text-slate-600">
                       Promedio del Top {topCount}
@@ -339,7 +355,7 @@ export function KpiSection({
                       {topNAverage.toFixed(2)}
                     </span>
                   </div>
-                  <div className="h-8 w-px bg-slate-300/70" aria-hidden="true" />
+                  <div className="hidden sm:block h-8 w-px bg-slate-300/70" aria-hidden="true" />
                   <div className="text-left">
                     <span className="block text-[11px] font-semibold text-slate-600">
                       Por encima del grupo
@@ -349,7 +365,7 @@ export function KpiSection({
                     </span>
                   </div>
                 </div>
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700">
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 whitespace-nowrap">
                   <span>Ver detalle</span>
                   <ArrowRight
                     className="h-3.5 w-3.5 group-hover:translate-x-0.5 transition-transform"
@@ -398,14 +414,14 @@ export function KpiSection({
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between gap-3 sm:justify-end">
-                    <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
+                  <div className="flex items-center justify-between gap-2 sm:gap-3 sm:justify-end min-w-0">
+                    <div className="grid grid-cols-6 gap-1 sm:gap-2">
                       {MODULES.map((mod) => {
                         const val = student.grades[mod.key];
                         const is100 = val === 100;
                         const isLow = val < PASSING_THRESHOLD;
                         return (
-                          <div key={mod.key} className="w-8 text-center">
+                          <div key={mod.key} className="w-7 sm:w-8 text-center">
                             <span className="block text-[11px] font-medium text-slate-600">
                               {mod.shortLabel}
                             </span>
@@ -425,9 +441,9 @@ export function KpiSection({
                       })}
                     </div>
 
-                    <div className="pl-3 border-l border-slate-300/70 text-right shrink-0">
+                    <div className="pl-2.5 sm:pl-3 border-l border-slate-300/70 text-right shrink-0">
                       <span className="block text-[11px] font-medium text-slate-600">Prom.</span>
-                      <span className="font-mono-tabular text-lg font-bold text-slate-950">
+                      <span className="font-mono-tabular text-base sm:text-lg font-bold text-slate-950">
                         {student.average.toFixed(2)}
                       </span>
                     </div>
@@ -437,7 +453,7 @@ export function KpiSection({
             </div>
           </div>
 
-          <div className="mt-4 pt-3 border-t border-slate-200/80 flex items-center justify-between text-xs text-slate-700 font-medium">
+          <div className="mt-4 pt-3 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-700 font-medium">
             <span>Verde = 100 · Negro = 80 a 99 · Rojo = menor de 80</span>
             <button
               type="button"
@@ -454,7 +470,7 @@ export function KpiSection({
                   targetSortDir: 'asc',
                 })
               }
-              className="font-semibold text-blue-700 hover:underline cursor-pointer"
+              className="font-semibold text-blue-700 hover:underline cursor-pointer whitespace-nowrap"
             >
               Ver detalle Top {topCount} →
             </button>
@@ -462,7 +478,7 @@ export function KpiSection({
         </div>
 
         {/* Gráfico de Dona general */}
-        <div className="glass-panel rounded-3xl p-5 sm:p-6 xl:col-span-5">
+        <div className="glass-panel rounded-3xl p-5 sm:p-6 xl:col-span-5 min-w-0 overflow-hidden">
           <GradeDonutChart
             students={allStudents}
             title="¿Cómo están todas las notas?"
@@ -479,6 +495,7 @@ export function KpiSection({
         selectedStudentId={selectedStudentId}
         onSelectStudent={onSelectStudent}
       />
+      </div>
     </section>
   );
 }

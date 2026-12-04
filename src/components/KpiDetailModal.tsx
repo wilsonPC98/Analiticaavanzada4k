@@ -57,18 +57,18 @@ export function KpiDetailModal({
       onClick={onClose}
     >
       <div
-        className="glass-panel w-full max-w-5xl rounded-3xl p-5 sm:p-6 max-h-[88vh] flex flex-col"
+        className="glass-panel w-full max-w-5xl rounded-3xl p-5 sm:p-6 max-h-[88vh] flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-4 pb-4 border-b border-slate-200/80">
-          <div className="min-w-0">
+        <div className="flex items-start justify-between gap-4 pb-4 border-b border-slate-200/80 min-w-0">
+          <div className="min-w-0 flex-1">
             <p className="text-xs font-semibold text-blue-700">
               Lista detallada · {payload.students.length}{' '}
               {payload.students.length === 1 ? 'estudiante' : 'estudiantes'}
             </p>
             <h2
               id="kpi-modal-title"
-              className="font-display mt-0.5 text-xl font-bold text-slate-950 truncate"
+              className="font-display mt-0.5 text-lg sm:text-xl font-bold text-slate-950 break-words"
             >
               {payload.title}
             </h2>
@@ -96,7 +96,7 @@ export function KpiDetailModal({
           </div>
         </div>
 
-        <div className="mt-4 flex-1 overflow-auto rounded-2xl border border-slate-200/85 bg-white/80">
+        <div className="mt-4 flex-1 min-h-0 overflow-auto rounded-2xl border border-slate-200/85 bg-white/80">
           {payload.students.length === 0 ? (
             <div className="py-12 px-6 text-center text-sm font-medium text-slate-700">
               No hay estudiantes en este grupo por el momento.
