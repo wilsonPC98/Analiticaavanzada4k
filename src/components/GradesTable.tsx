@@ -236,7 +236,7 @@ export function GradesTable({
                     className="neu-control inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-medium text-rose-700 hover:text-rose-900 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-600"
                   >
                     <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Volver al ejemplo inicial</span>
+                    <span>Vaciar lista</span>
                   </button>
                 )}
               </>
@@ -313,7 +313,25 @@ export function GradesTable({
           </div>
         </div>
 
-        {filteredAndSorted.length === 0 ? (
+        {students.length === 0 ? (
+          <div className="py-14 px-6 text-center space-y-3">
+            <FileSpreadsheet className="h-9 w-9 text-blue-600 mx-auto" aria-hidden="true" />
+            <p className="font-display text-base font-semibold text-slate-950">
+              Todavía no has cargado estudiantes
+            </p>
+            <p className="text-sm text-slate-700 max-w-md mx-auto">
+              Entra a «Escribir o Pegar Notas» para pegar tu lista desde Excel con Ctrl+V o agregar a tus alumnos uno por uno.
+            </p>
+            <button
+              type="button"
+              onClick={onNavigateExcel}
+              className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-blue-700 cursor-pointer"
+            >
+              <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Ir a Escribir o Pegar Notas</span>
+            </button>
+          </div>
+        ) : filteredAndSorted.length === 0 ? (
           <div className="py-14 px-6 text-center space-y-3">
             <p className="font-display text-base font-semibold text-slate-900">
               No se encontró ningún estudiante con ese nombre

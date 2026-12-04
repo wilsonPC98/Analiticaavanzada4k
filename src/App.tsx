@@ -23,14 +23,13 @@ import { usePWAInstall } from './hooks/usePWAInstall';
 import {
   EXAMPLE_DATASETS,
   ExampleDataset,
-  INITIAL_STUDENTS,
   ModuleKey,
   StudentRecord,
   computeAnalytics,
   exportStudentsToCsv,
 } from './data/students';
 
-const STORAGE_KEY = 'analitica_avanzada_students_v2';
+const STORAGE_KEY = 'analitica_avanzada_students_app_v1';
 const GUIDE_DISMISSED_KEY = 'analitica_avanzada_guide_dismissed_v1';
 const WELCOME_SEEN_SESSION_KEY = 'analitica_avanzada_welcome_seen_v1';
 
@@ -55,12 +54,12 @@ function loadInitialStudents(isDemoMode: boolean): StudentRecord[] {
   if (isDemoMode) return EXAMPLE_DATASETS[0].students;
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return INITIAL_STUDENTS;
+    if (!raw) return [];
     const parsed = JSON.parse(raw) as StudentRecord[];
-    if (!Array.isArray(parsed) || parsed.length === 0) return INITIAL_STUDENTS;
+    if (!Array.isArray(parsed)) return [];
     return parsed;
   } catch {
-    return INITIAL_STUDENTS;
+    return [];
   }
 }
 
@@ -102,7 +101,11 @@ export default function App() {
   const [detailedContextLabel, setDetailedContextLabel] = useState<string>(
     'Lista completa de estudiantes'
   );
-  const [selectedStudentId, setSelectedStudentId] = useState<string>(INITIAL_STUDENTS[0].id);
+  const [selectedStudentId, setSelectedStudentId] = useState<string>(() =>
+    isStandaloneInitial
+      ? loadInitialStudents(false)[0]?.id ?? ''
+      : EXAMPLE_DATASETS[0].students[0].id
+  );
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [tourOpen, setTourOpen] = useState<boolean>(false);
   const [tourStepIndex, setTourStepIndex] = useState<number>(0);
@@ -121,15 +124,7 @@ export default function App() {
 
   const hasModifications = useMemo(() => {
     if (isDemoMode) return false;
-    if (students.length !== INITIAL_STUDENTS.length) return true;
-    return students.some((s, idx) => {
-      const orig = INITIAL_STUDENTS[idx];
-      if (!orig) return true;
-      if (s.nombre !== orig.nombre || s.apellido !== orig.apellido) return true;
-      return (Object.keys(s.grades) as ModuleKey[]).some(
-        (key) => s.grades[key] !== orig.grades[key]
-      );
-    });
+    return students.length > 0;
   }, [students, isDemoMode]);
 
   useEffect(() => {
@@ -141,12 +136,14 @@ export default function App() {
     }
   }, [students, isDemoMode]);
 
-  // Si está en app instalada, cargar los datos guardados del docente y abrir directo el panel
+  // Si está en app instalada, abrir el panel vacío o con lo que el docente ya haya guardado (libre de ejemplos)
   useEffect(() => {
     if (!isDemoMode) {
       setIsExternalLanding(false);
       setWelcomeModalOpen(false);
-      setStudents(loadInitialStudents(false));
+      const saved = loadInitialStudents(false);
+      setStudents(saved);
+      setSelectedStudentId(saved[0]?.id ?? '');
     }
   }, [isDemoMode]);
 
@@ -307,15 +304,15 @@ export default function App() {
   };
 
   const handleResetToSample = () => {
-    setStudents(EXAMPLE_DATASETS[0].students);
-    setSelectedStudentId(EXAMPLE_DATASETS[0].students[0].id);
+    setStudents([]);
+    setSelectedStudentId('');
     setTopCount(5);
     try {
       localStorage.removeItem(STORAGE_KEY);
     } catch {
       // Ignore storage errors
     }
-    setToastMessage('Se volvió a cargar el ejemplo inicial');
+    setToastMessage('Lista vaciada. Ya puedes cargar nuevos estudiantes.');
   };
 
   const exitExternalLanding = (section: DashboardSection) => {
@@ -374,6 +371,10 @@ export default function App() {
   };
 
   const handleExportCsv = () => {
+    if (analytics.enriched.length === 0) {
+      setToastMessage('Todavía no hay estudiantes anotados para descargar.');
+      return;
+    }
     const ordered = [...analytics.enriched].sort((a, b) => a.rank - b.rank);
     exportStudentsToCsv(ordered, 'analitica_avanzada_notas.csv');
     setToastMessage('Archivo listo para abrir en Excel');
@@ -590,12 +591,10 @@ export default function App() {
           {activeSection === 'excel' && (
             <ExcelSheetView
               students={students}
-              hasModifications={hasModifications}
               isDemoMode={isDemoMode}
               activeTourTarget={activeTourTarget}
               onReplaceAllStudents={handleReplaceAllStudents}
               onAppendStudents={handleAppendStudents}
-              onResetToSample={handleResetToSample}
               onGoToInicio={() => handleSelectSection('inicio')}
               onRequestAppDownload={() => setDownloadModalReason('demo-limit')}
             />

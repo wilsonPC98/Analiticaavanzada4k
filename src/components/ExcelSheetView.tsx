@@ -3,7 +3,6 @@ import {
   Plus,
   Trash2,
   ClipboardPaste,
-  RotateCcw,
   Upload,
   ArrowRight,
   Eraser,
@@ -23,12 +22,10 @@ import { TourTargetId } from './GuidedTour';
 
 interface ExcelSheetViewProps {
   students: StudentRecord[];
-  hasModifications: boolean;
   isDemoMode?: boolean;
   activeTourTarget?: TourTargetId | null;
   onReplaceAllStudents: (next: StudentRecord[], message?: string) => void;
   onAppendStudents: (added: StudentRecord[]) => void;
-  onResetToSample: () => void;
   onGoToInicio: () => void;
   onRequestAppDownload: () => void;
 }
@@ -48,12 +45,10 @@ const SHEET_COLUMNS: { key: SheetColumnKey; label: string; letter: string; isNum
 
 export function ExcelSheetView({
   students,
-  hasModifications,
   isDemoMode = true,
   activeTourTarget = null,
   onReplaceAllStudents,
   onAppendStudents,
-  onResetToSample,
   onGoToInicio,
   onRequestAppDownload,
 }: ExcelSheetViewProps) {
@@ -158,8 +153,8 @@ export function ExcelSheetView({
 
   const handleClearSheet = () => {
     onReplaceAllStudents(
-      [createEmptyStudent(1)],
-      'Hoja limpiada. Pega tus datos desde Excel o escribe en las celdas.'
+      [],
+      'Lista vaciada. Pega tus datos desde Excel o agrega tu primer estudiante.'
     );
   };
 
@@ -295,17 +290,6 @@ export function ExcelSheetView({
               <Eraser className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Borrar todo</span>
             </button>
-
-            {hasModifications && (
-              <button
-                type="button"
-                onClick={onResetToSample}
-                className="neu-control inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold text-rose-800 whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Volver al ejemplo inicial</span>
-              </button>
-            )}
           </div>
         )}
 
@@ -398,6 +382,38 @@ export function ExcelSheetView({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200/70 text-xs">
+              {students.length === 0 && !isDemoMode && (
+                <tr>
+                  <td colSpan={SHEET_COLUMNS.length + 3} className="py-12 px-6 text-center">
+                    <div className="max-w-md mx-auto space-y-3">
+                      <p className="font-display text-base font-bold text-slate-950">
+                        Tu hoja está vacía y lista para tu clase
+                      </p>
+                      <p className="text-xs text-slate-700 leading-relaxed">
+                        Pega tu lista completa copiada desde Excel o agrega el primer estudiante para comenzar a calcular automáticamente.
+                      </p>
+                      <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => setPasteBoxOpen(true)}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 cursor-pointer"
+                        >
+                          <ClipboardPaste className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Pegar lista desde Excel</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleAddRow}
+                          className="neu-control inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold text-slate-900 hover:text-blue-700 cursor-pointer"
+                        >
+                          <Plus className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+                          <span>Agregar primera fila</span>
+                        </button>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              )}
               {students.map((student, rowIdx) => {
                 const sum = MODULES.reduce((acc, m) => acc + student.grades[m.key], 0);
                 const avg = sum / MODULES.length;
