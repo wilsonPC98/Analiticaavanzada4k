@@ -1,0 +1,418 @@
+import { useState, useMemo, useEffect } from 'react';
+import { ArrowLeft } from 'lucide-react';
+import { Sidebar, DashboardSection } from './components/Sidebar';
+import { TopBar } from './components/TopBar';
+import { KpiSection } from './components/KpiSection';
+import { KpiDetailModal, KpiModalPayload } from './components/KpiDetailModal';
+import {
+  GradesTable,
+  SortDirection,
+  SortField,
+  StatusFilter,
+} from './components/GradesTable';
+import { ExcelSheetView } from './components/ExcelSheetView';
+import { ExternalDownloadPage } from './components/ExternalDownloadPage';
+import { OfflineIndicator } from './components/OfflineIndicator';
+import {
+  EXAMPLE_DATASETS,
+  ExampleDataset,
+  INITIAL_STUDENTS,
+  ModuleKey,
+  StudentRecord,
+  computeAnalytics,
+  createEmptyStudent,
+  exportStudentsToCsv,
+} from './data/students';
+
+const STORAGE_KEY = 'analitica_avanzada_students_v2';
+
+function loadInitialStudents(): StudentRecord[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return INITIAL_STUDENTS;
+    const parsed = JSON.parse(raw) as StudentRecord[];
+    if (!Array.isArray(parsed)) return INITIAL_STUDENTS;
+    return parsed;
+  } catch {
+    return INITIAL_STUDENTS;
+  }
+}
+
+function shouldShowExternalLanding(): boolean {
+  try {
+    const hash = window.location.hash.toLowerCase();
+    if (
+      hash.includes('descargar') ||
+      hash.includes('bienvenida') ||
+      hash.includes('instalar') ||
+      hash.includes('ejemplos')
+    ) {
+      return true;
+    }
+    const params = new URLSearchParams(window.location.search);
+    if (
+      params.has('descargar') ||
+      params.has('bienvenida') ||
+      params.has('instalar') ||
+      params.has('ejemplos') ||
+      params.has('demo')
+    ) {
+      return true;
+    }
+    if (window.location.pathname.replace(/\/+$/, '') === '/descargar') {
+      return true;
+    }
+  } catch {
+    // Ignore URL parsing errors
+  }
+  return false;
+}
+
+export default function App() {
+  const [students, setStudents] = useState<StudentRecord[]>(loadInitialStudents);
+  const [isExternalLanding, setIsExternalLanding] = useState<boolean>(
+    shouldShowExternalLanding
+  );
+  const [activeSection, setActiveSection] = useState<DashboardSection>('inicio');
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [topCount, setTopCount] = useState<number>(5);
+  const [activeKpiModal, setActiveKpiModal] = useState<KpiModalPayload | null>(null);
+
+  const [tableFilter, setTableFilter] = useState<StatusFilter>('all');
+  const [sortField, setSortField] = useState<SortField>('rank');
+  const [sortDir, setSortDir] = useState<SortDirection>('asc');
+  const [detailedContextLabel, setDetailedContextLabel] = useState<string>(
+    'Lista completa de estudiantes'
+  );
+  const [selectedStudentId, setSelectedStudentId] = useState<string>(INITIAL_STUDENTS[0].id);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const analytics = useMemo(
+    () => computeAnalytics(students, topCount),
+    [students, topCount]
+  );
+
+  const hasModifications = useMemo(() => {
+    if (students.length !== INITIAL_STUDENTS.length) return true;
+    return students.some((s, idx) => {
+      const orig = INITIAL_STUDENTS[idx];
+      if (!orig) return true;
+      if (s.nombre !== orig.nombre || s.apellido !== orig.apellido) return true;
+      return (Object.keys(s.grades) as ModuleKey[]).some(
+        (key) => s.grades[key] !== orig.grades[key]
+      );
+    });
+  }, [students]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(students));
+    } catch {
+      // Ignore storage quota errors silently
+    }
+  }, [students]);
+
+  useEffect(() => {
+    if (!toastMessage) return;
+    const timer = window.setTimeout(() => setToastMessage(null), 2800);
+    return () => window.clearTimeout(timer);
+  }, [toastMessage]);
+
+  useEffect(() => {
+    const handleHashChange = () => {
+      setIsExternalLanding(shouldShowExternalLanding());
+    };
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
+
+  const handleOpenInFullList = (payload: KpiModalPayload) => {
+    setTableFilter(payload.targetFilter);
+    setSortField(payload.targetSortField);
+    setSortDir(payload.targetSortDir);
+    setDetailedContextLabel(payload.title);
+    setActiveKpiModal(null);
+    setActiveSection('lista');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSelectSection = (section: DashboardSection) => {
+    setActiveSection(section);
+    if (section === 'lista') {
+      setDetailedContextLabel('Lista completa de estudiantes');
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleUpdateGrade = (
+    studentId: string,
+    moduleKey: ModuleKey,
+    newValue: number
+  ) => {
+    setStudents((prev) =>
+      prev.map((student) =>
+        student.id === studentId
+          ? {
+              ...student,
+              grades: {
+                ...student.grades,
+                [moduleKey]: newValue,
+              },
+            }
+          : student
+      )
+    );
+    setToastMessage('Calificación actualizada y análisis recalculado');
+  };
+
+  const handleReplaceAllStudents = (next: StudentRecord[], message?: string) => {
+    setStudents(next);
+    if (next.length > 0) {
+      setTopCount((prev) => Math.max(1, Math.min(next.length, prev)));
+      if (!next.some((s) => s.id === selectedStudentId)) {
+        setSelectedStudentId(next[0].id);
+      }
+    }
+    if (message) {
+      setToastMessage(message);
+    }
+  };
+
+  const handleAppendStudents = (added: StudentRecord[]) => {
+    setStudents((prev) => {
+      const cleanedPrev = prev.filter(
+        (s) => s.nombre.trim() !== '' || s.apellido.trim() !== ''
+      );
+      return [...cleanedPrev, ...added];
+    });
+    setToastMessage(`${added.length} estudiantes agregados y analizados`);
+  };
+
+  const handleResetToSample = () => {
+    setStudents(EXAMPLE_DATASETS[0].students);
+    setSelectedStudentId(EXAMPLE_DATASETS[0].students[0].id);
+    setTopCount(5);
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+    setToastMessage('Se volvió a cargar el ejemplo inicial');
+  };
+
+  const exitExternalLanding = (section: DashboardSection) => {
+    setIsExternalLanding(false);
+    setActiveSection(section);
+    try {
+      window.history.replaceState({}, '', '/');
+    } catch {
+      // Ignore history errors
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const openExternalLanding = () => {
+    setIsExternalLanding(true);
+    try {
+      window.history.replaceState({}, '', '/#descargar');
+    } catch {
+      // Ignore history errors
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleLoadExample = (dataset: ExampleDataset, goToSection: 'inicio' | 'lista') => {
+    setStudents(dataset.students);
+    setSelectedStudentId(dataset.students[0].id);
+    setTopCount(Math.min(5, dataset.students.length));
+    setTableFilter('all');
+    setSortField('rank');
+    setSortDir('asc');
+    setDetailedContextLabel(dataset.title);
+    exitExternalLanding(goToSection);
+    setToastMessage(`Cargado: ${dataset.title}`);
+  };
+
+  const handleStartBlank = () => {
+    const empty = [createEmptyStudent(1)];
+    setStudents(empty);
+    setSelectedStudentId(empty[0].id);
+    exitExternalLanding('excel');
+    setToastMessage('Hoja limpia lista para escribir o pegar desde Excel');
+  };
+
+  const handleCopyInviteLink = async () => {
+    const inviteUrl = `${window.location.origin}/#descargar`;
+    try {
+      await navigator.clipboard.writeText(inviteUrl);
+      setToastMessage('Enlace externo de descarga y ejemplos copiado');
+    } catch {
+      try {
+        const input = document.createElement('input');
+        input.value = inviteUrl;
+        document.body.appendChild(input);
+        input.select();
+        document.execCommand('copy');
+        document.body.removeChild(input);
+        setToastMessage('Enlace externo de descarga y ejemplos copiado');
+      } catch {
+        openExternalLanding();
+      }
+    }
+  };
+
+  const handleExportCsv = () => {
+    const ordered = [...analytics.enriched].sort((a, b) => a.rank - b.rank);
+    exportStudentsToCsv(ordered, 'analitica_avanzada_notas.csv');
+    setToastMessage('Archivo listo para abrir en Excel');
+  };
+
+  if (isExternalLanding) {
+    return (
+      <>
+        <ExternalDownloadPage
+          onEnterWithExample={handleLoadExample}
+          onEnterBlankSheet={handleStartBlank}
+          onEnterDashboard={() => exitExternalLanding('inicio')}
+        />
+        <OfflineIndicator />
+      </>
+    );
+  }
+
+  return (
+    <div className="min-h-screen mx-auto max-w-[1520px] p-4 sm:p-5 flex gap-5">
+      <Sidebar
+        activeSection={activeSection}
+        studentCount={analytics.enriched.length}
+        alertCount={analytics.alertStudentsCount}
+        isOpen={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+        onSelectSection={handleSelectSection}
+        onExportCsv={handleExportCsv}
+      />
+
+      <div className="flex-1 min-w-0 flex flex-col gap-6">
+        <TopBar
+          activeSection={activeSection}
+          sidebarOpen={sidebarOpen}
+          onOpenSidebar={() => setSidebarOpen(true)}
+          onNavigateExcel={() => handleSelectSection('excel')}
+          onCopyInviteLink={handleCopyInviteLink}
+          onExportCsv={handleExportCsv}
+        />
+
+        <main className="flex-1 space-y-6">
+          {activeSection === 'inicio' && (
+            <KpiSection
+              topN={analytics.topN}
+              topCount={analytics.effectiveTopCount || topCount}
+              allStudents={analytics.enriched}
+              topNAverage={analytics.topNAverage}
+              cohortAverage={analytics.cohortAverage}
+              totalStudents={analytics.enriched.length}
+              fullyApprovedCount={analytics.fullyApprovedCount}
+              alertStudentsCount={analytics.alertStudentsCount}
+              passRate={analytics.passRate}
+              moduleSummaries={analytics.moduleSummaries}
+              bestModule={analytics.bestModule}
+              lowestModule={analytics.lowestModule}
+              selectedStudentId={selectedStudentId}
+              onChangeTopCount={setTopCount}
+              onSelectStudent={setSelectedStudentId}
+              onOpenKpiModal={setActiveKpiModal}
+              onNavigateExcel={() => handleSelectSection('excel')}
+            />
+          )}
+
+          {activeSection === 'lista' && (
+            <div className="space-y-5">
+              <div className="glass-panel rounded-2xl px-4 py-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-center gap-3 min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => handleSelectSection('inicio')}
+                    className="neu-control inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-900 hover:text-blue-700 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-600"
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Volver al Inicio</span>
+                  </button>
+                  <span className="text-xs text-slate-700 truncate">
+                    Viendo: <strong className="text-slate-950">{detailedContextLabel}</strong>
+                  </span>
+                </div>
+
+                <span className="text-xs font-medium text-slate-700 font-mono-tabular whitespace-nowrap">
+                  Top {analytics.effectiveTopCount}: <strong className="text-slate-950">{analytics.topNAverage.toFixed(2)}</strong> · Grupo: <strong className="text-slate-950">{analytics.cohortAverage.toFixed(2)}</strong>
+                </span>
+              </div>
+
+              <GradesTable
+                students={analytics.enriched}
+                topCount={analytics.effectiveTopCount || topCount}
+                selectedStudentId={selectedStudentId}
+                filter={tableFilter}
+                sortField={sortField}
+                sortDir={sortDir}
+                hasModifications={hasModifications}
+                onFilterChange={setTableFilter}
+                onSortChange={(field, dir) => {
+                  setSortField(field);
+                  setSortDir(dir);
+                }}
+                onSelectStudent={setSelectedStudentId}
+                onUpdateGrade={handleUpdateGrade}
+                onResetGrades={handleResetToSample}
+                onNavigateExcel={() => handleSelectSection('excel')}
+              />
+            </div>
+          )}
+
+          {activeSection === 'excel' && (
+            <ExcelSheetView
+              students={students}
+              hasModifications={hasModifications}
+              onReplaceAllStudents={handleReplaceAllStudents}
+              onAppendStudents={handleAppendStudents}
+              onResetToSample={handleResetToSample}
+              onGoToInicio={() => handleSelectSection('inicio')}
+            />
+          )}
+        </main>
+
+        <footer className="py-4 border-t border-slate-200/70 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between text-xs font-medium text-slate-700">
+          <span>Analítica Avanzada · {analytics.enriched.length} estudiantes · 6 módulos</span>
+          <div className="flex flex-wrap items-center gap-4">
+            <span>Verde: 100 · Negro: 80 a 99 · Rojo: menos de 80</span>
+            <button
+              type="button"
+              onClick={openExternalLanding}
+              className="font-semibold text-blue-700 hover:underline cursor-pointer"
+            >
+              Ver web externa de descarga
+            </button>
+          </div>
+        </footer>
+      </div>
+
+      <KpiDetailModal
+        payload={activeKpiModal}
+        topCount={analytics.effectiveTopCount || topCount}
+        onClose={() => setActiveKpiModal(null)}
+        onOpenInFullList={handleOpenInFullList}
+      />
+
+      <OfflineIndicator />
+
+      {toastMessage && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="glass-panel fixed bottom-5 right-5 z-40 rounded-2xl px-4 py-3 text-xs font-semibold text-slate-900 shadow-lg"
+        >
+          {toastMessage}
+        </div>
+      )}
+    </div>
+  );
+}

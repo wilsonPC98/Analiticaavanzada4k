@@ -1,0 +1,92 @@
+import { PanelLeftOpen, FileSpreadsheet, Download, Share2 } from 'lucide-react';
+import { DashboardSection } from './Sidebar';
+import { PWAInstallButton } from './PWAInstallButton';
+
+interface TopBarProps {
+  activeSection: DashboardSection;
+  sidebarOpen: boolean;
+  onOpenSidebar: () => void;
+  onNavigateExcel: () => void;
+  onCopyInviteLink: () => void;
+  onExportCsv: () => void;
+}
+
+const SECTION_TITLES: Record<DashboardSection, string> = {
+  inicio: 'Inicio · Resumen del grupo',
+  lista: 'Lista de estudiantes y notas',
+  excel: 'Escribir o pegar notas',
+};
+
+export function TopBar({
+  activeSection,
+  sidebarOpen,
+  onOpenSidebar,
+  onNavigateExcel,
+  onCopyInviteLink,
+  onExportCsv,
+}: TopBarProps) {
+  return (
+    <header className="glass-panel rounded-2xl px-4 sm:px-5 py-3 flex items-center justify-between gap-4">
+      <div className="flex items-center gap-3 min-w-0">
+        {!sidebarOpen && (
+          <button
+            type="button"
+            onClick={onOpenSidebar}
+            title="Mostrar menú lateral"
+            aria-label="Mostrar menú lateral"
+            className="neu-control inline-flex h-8 items-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold text-slate-800 hover:text-blue-700 shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-600"
+          >
+            <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
+            <span className="hidden sm:inline">Menú</span>
+          </button>
+        )}
+
+        <div className="flex items-center gap-2 text-sm min-w-0">
+          <span className="font-display font-bold text-slate-950 whitespace-nowrap shrink-0">
+            Analítica Avanzada
+          </span>
+          <span className="text-slate-600" aria-hidden="true">
+            /
+          </span>
+          <span className="text-slate-700 font-medium truncate">
+            {SECTION_TITLES[activeSection]}
+          </span>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-2.5 shrink-0">
+        <button
+          type="button"
+          onClick={onCopyInviteLink}
+          title="Copiar enlace con botón de descarga y ejemplos para enviar"
+          className="neu-control hidden lg:inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 hover:text-blue-700 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-600"
+        >
+          <Share2 className="h-3.5 w-3.5 text-blue-700" aria-hidden="true" />
+          <span>Enviar enlace</span>
+        </button>
+
+        <PWAInstallButton variant="topbar" />
+
+        {activeSection !== 'excel' && (
+          <button
+            type="button"
+            onClick={onNavigateExcel}
+            className="neu-control hidden md:inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-900 hover:text-blue-700 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-600"
+          >
+            <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+            <span>Pegar o escribir notas</span>
+          </button>
+        )}
+
+        <button
+          type="button"
+          onClick={onExportCsv}
+          className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-[0_6px_16px_-4px_rgba(37,99,235,0.45)] transition-all duration-150 hover:bg-blue-700 active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+        >
+          <Download className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Descargar en Excel</span>
+        </button>
+      </div>
+    </header>
+  );
+}

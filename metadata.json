@@ -1,0 +1,6 @@
+{
+  "name": "Cohorte Académica · Analítica de Módulos",
+  "description": "Dashboard académico con estética Glassmorphism, Neumorphism y Gradient Mesh, KPI Top 5 de mejores promedios, análisis comparativo por módulos, edición en línea y exportación CSV.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
