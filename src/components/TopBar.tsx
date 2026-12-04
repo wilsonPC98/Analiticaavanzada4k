@@ -5,6 +5,7 @@ import {
   Share2,
   Compass,
   MonitorDown,
+  ArrowLeft,
 } from 'lucide-react';
 import { DashboardSection } from './Sidebar';
 
@@ -19,6 +20,7 @@ interface TopBarProps {
   onExportCsv: () => void;
   onStartTour: () => void;
   onOpenDownloadModal: () => void;
+  onBackToWebLanding?: () => void;
 }
 
 const SECTION_TITLES: Record<DashboardSection, string> = {
@@ -38,6 +40,7 @@ export function TopBar({
   onExportCsv,
   onStartTour,
   onOpenDownloadModal,
+  onBackToWebLanding,
 }: TopBarProps) {
   return (
     <header
@@ -74,6 +77,17 @@ export function TopBar({
       </div>
 
       <div className="flex flex-wrap items-center gap-2 shrink-0 max-w-full">
+        {isDemoMode && onBackToWebLanding && (
+          <button
+            type="button"
+            onClick={onBackToWebLanding}
+            className="neu-control inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 hover:text-blue-700 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-600"
+          >
+            <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>Volver a la página</span>
+          </button>
+        )}
+
         <button
           type="button"
           onClick={onStartTour}
@@ -87,7 +101,7 @@ export function TopBar({
         <button
           type="button"
           onClick={onCopyInviteLink}
-          title="Copiar enlace con botón de descarga y ejemplos para enviar"
+          title="Copiar enlace de la página de descarga para enviar"
           className="neu-control hidden xl:inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 hover:text-blue-700 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-600"
         >
           <Share2 className="h-3.5 w-3.5 text-blue-700" aria-hidden="true" />

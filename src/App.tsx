@@ -18,6 +18,7 @@ import {
   DownloadAppModal,
   DownloadModalReason,
 } from './components/DownloadAppModal';
+import { WelcomeGlassModal } from './components/WelcomeGlassModal';
 import { usePWAInstall } from './hooks/usePWAInstall';
 import {
   EXAMPLE_DATASETS,
@@ -26,18 +27,27 @@ import {
   ModuleKey,
   StudentRecord,
   computeAnalytics,
-  createEmptyStudent,
   exportStudentsToCsv,
 } from './data/students';
 
 const STORAGE_KEY = 'analitica_avanzada_students_v2';
 const GUIDE_DISMISSED_KEY = 'analitica_avanzada_guide_dismissed_v1';
+const WELCOME_SEEN_SESSION_KEY = 'analitica_avanzada_welcome_seen_v1';
 
 function loadGuideDismissed(): boolean {
   try {
     return localStorage.getItem(GUIDE_DISMISSED_KEY) === '1';
   } catch {
     return false;
+  }
+}
+
+function loadWelcomePending(isDemoMode: boolean): boolean {
+  if (!isDemoMode) return false;
+  try {
+    return sessionStorage.getItem(WELCOME_SEEN_SESSION_KEY) !== '1';
+  } catch {
+    return true;
   }
 }
 
@@ -54,48 +64,30 @@ function loadInitialStudents(isDemoMode: boolean): StudentRecord[] {
   }
 }
 
-function shouldShowExternalLanding(): boolean {
-  try {
-    const hash = window.location.hash.toLowerCase();
-    if (
-      hash.includes('descargar') ||
-      hash.includes('bienvenida') ||
-      hash.includes('instalar') ||
-      hash.includes('ejemplos')
-    ) {
-      return true;
-    }
-    const params = new URLSearchParams(window.location.search);
-    if (
-      params.has('descargar') ||
-      params.has('bienvenida') ||
-      params.has('instalar') ||
-      params.has('ejemplos') ||
-      params.has('demo')
-    ) {
-      return true;
-    }
-    if (window.location.pathname.replace(/\/+$/, '') === '/descargar') {
-      return true;
-    }
-  } catch {
-    // Ignore URL parsing errors
-  }
-  return false;
+function shouldShowExternalLanding(isStandaloneApp: boolean): boolean {
+  // En la web (no instalada como app), la portada principal es siempre la página web con bienvenida y descarga
+  return !isStandaloneApp;
 }
 
 export default function App() {
   const { isInstalled } = usePWAInstall();
+  const isStandaloneInitial =
+    typeof window !== 'undefined' &&
+    (window.matchMedia('(display-mode: standalone)').matches ||
+      (window.navigator as unknown as { standalone?: boolean }).standalone === true);
   const isDemoMode = !isInstalled;
 
   const [students, setStudents] = useState<StudentRecord[]>(() =>
-    loadInitialStudents(!window.matchMedia('(display-mode: standalone)').matches)
+    loadInitialStudents(!isStandaloneInitial)
   );
   const [activeExampleId, setActiveExampleId] = useState<string>(
     EXAMPLE_DATASETS[0].id
   );
-  const [isExternalLanding, setIsExternalLanding] = useState<boolean>(
-    shouldShowExternalLanding
+  const [isExternalLanding, setIsExternalLanding] = useState<boolean>(() =>
+    shouldShowExternalLanding(isStandaloneInitial)
+  );
+  const [welcomeModalOpen, setWelcomeModalOpen] = useState<boolean>(() =>
+    loadWelcomePending(!isStandaloneInitial)
   );
   const [activeSection, setActiveSection] = useState<DashboardSection>('inicio');
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -149,26 +141,39 @@ export default function App() {
     }
   }, [students, isDemoMode]);
 
-  // Si está en app instalada, cargar los datos guardados del docente
+  // Si está en app instalada, cargar los datos guardados del docente y abrir directo el panel
   useEffect(() => {
     if (!isDemoMode) {
+      setIsExternalLanding(false);
+      setWelcomeModalOpen(false);
       setStudents(loadInitialStudents(false));
     }
   }, [isDemoMode]);
 
   useEffect(() => {
     if (!toastMessage) return;
-    const timer = window.setTimeout(() => setToastMessage(null), 2800);
+    const timer = window.setTimeout(() => setToastMessage(null), 3200);
     return () => window.clearTimeout(timer);
   }, [toastMessage]);
 
   useEffect(() => {
     const handleHashChange = () => {
-      setIsExternalLanding(shouldShowExternalLanding());
+      if (isDemoMode) {
+        setIsExternalLanding(true);
+      }
     };
     window.addEventListener('hashchange', handleHashChange);
     return () => window.removeEventListener('hashchange', handleHashChange);
-  }, []);
+  }, [isDemoMode]);
+
+  const markWelcomeSeen = () => {
+    setWelcomeModalOpen(false);
+    try {
+      sessionStorage.setItem(WELCOME_SEEN_SESSION_KEY, '1');
+    } catch {
+      // Ignore sessionStorage errors
+    }
+  };
 
   const handleOpenInFullList = (payload: KpiModalPayload) => {
     setTableFilter(payload.targetFilter);
@@ -192,7 +197,15 @@ export default function App() {
   };
 
   const handleStartTour = () => {
+    markWelcomeSeen();
     setActiveKpiModal(null);
+    if (isDemoMode) {
+      setActiveExampleId(EXAMPLE_DATASETS[0].id);
+      setStudents(EXAMPLE_DATASETS[0].students);
+      setSelectedStudentId(EXAMPLE_DATASETS[0].students[0].id);
+      setTopCount(5);
+      setIsExternalLanding(false);
+    }
     setTourStepIndex(0);
     setTourOpen(true);
     setActiveSection(TOUR_STEPS[0].section);
@@ -223,11 +236,17 @@ export default function App() {
     setTourOpen(false);
     if (completed) {
       handleDismissHelperBanner();
-      if (isDemoMode) {
-        setDownloadModalReason('tour-complete');
-      } else {
-        setToastMessage('Guía completada. Puedes abrirla de nuevo cuando quieras desde «Guía».');
+    }
+    if (isDemoMode) {
+      // Al terminar o salir de la guía en la web, devolver al usuario a la página web principal
+      setIsExternalLanding(true);
+      setActiveSection('inicio');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (completed) {
+        setToastMessage('¡Guía completada! Ya puedes descargar la app o explorar la página web.');
       }
+    } else if (completed) {
+      setToastMessage('Guía completada. Puedes abrirla de nuevo cuando quieras desde «Guía».');
     }
   };
 
@@ -313,7 +332,7 @@ export default function App() {
   const openExternalLanding = () => {
     setIsExternalLanding(true);
     try {
-      window.history.replaceState({}, '', '/#descargar');
+      window.history.replaceState({}, '', '/');
     } catch {
       // Ignore history errors
     }
@@ -321,6 +340,7 @@ export default function App() {
   };
 
   const handleLoadExample = (dataset: ExampleDataset, goToSection: 'inicio' | 'lista') => {
+    markWelcomeSeen();
     setActiveExampleId(dataset.id);
     setStudents(dataset.students);
     setSelectedStudentId(dataset.students[0].id);
@@ -333,23 +353,11 @@ export default function App() {
     setToastMessage(`Cargado: ${dataset.title}`);
   };
 
-  const handleStartBlank = () => {
-    if (isDemoMode) {
-      setDownloadModalReason('demo-limit');
-      return;
-    }
-    const empty = [createEmptyStudent(1)];
-    setStudents(empty);
-    setSelectedStudentId(empty[0].id);
-    exitExternalLanding('excel');
-    setToastMessage('Hoja limpia lista para escribir o pegar desde Excel');
-  };
-
   const handleCopyInviteLink = async () => {
-    const inviteUrl = `${window.location.origin}/#descargar`;
+    const inviteUrl = window.location.origin;
     try {
       await navigator.clipboard.writeText(inviteUrl);
-      setToastMessage('Enlace externo de descarga y ejemplos copiado');
+      setToastMessage('Enlace de la página web copiado');
     } catch {
       try {
         const input = document.createElement('input');
@@ -358,7 +366,7 @@ export default function App() {
         input.select();
         document.execCommand('copy');
         document.body.removeChild(input);
-        setToastMessage('Enlace externo de descarga y ejemplos copiado');
+        setToastMessage('Enlace de la página web copiado');
       } catch {
         openExternalLanding();
       }
@@ -376,10 +384,29 @@ export default function App() {
       <>
         <ExternalDownloadPage
           onEnterWithExample={handleLoadExample}
-          onEnterBlankSheet={handleStartBlank}
-          onEnterDashboard={() => exitExternalLanding('inicio')}
+          onStartTour={handleStartTour}
+          onOpenInstallInfo={() => setDownloadModalReason('install')}
+        />
+        <WelcomeGlassModal
+          isOpen={welcomeModalOpen}
+          onStartTour={handleStartTour}
+          onExploreWeb={markWelcomeSeen}
+        />
+        <DownloadAppModal
+          reason={downloadModalReason}
+          onClose={() => setDownloadModalReason(null)}
+          onOpenExternalPage={() => setDownloadModalReason(null)}
         />
         <OfflineIndicator />
+        {toastMessage && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="glass-panel fixed bottom-5 right-5 z-40 rounded-2xl px-4 py-3 text-xs font-semibold text-slate-900 shadow-lg"
+          >
+            {toastMessage}
+          </div>
+        )}
       </>
     );
   }
@@ -411,6 +438,7 @@ export default function App() {
           onExportCsv={handleExportCsv}
           onStartTour={handleStartTour}
           onOpenDownloadModal={() => setDownloadModalReason('install')}
+          onBackToWebLanding={openExternalLanding}
         />
 
         <main className="flex-1 space-y-6 min-w-0">

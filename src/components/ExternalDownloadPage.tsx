@@ -7,6 +7,7 @@ import {
   Copy,
   Check,
   FileSpreadsheet,
+  Compass,
 } from 'lucide-react';
 import {
   EXAMPLE_DATASETS,
@@ -20,23 +21,21 @@ interface ExternalDownloadPageProps {
     dataset: ExampleDataset,
     targetSection: 'inicio' | 'lista'
   ) => void;
-  onEnterBlankSheet: () => void;
-  onEnterDashboard: () => void;
+  onStartTour: () => void;
+  onOpenInstallInfo?: () => void;
 }
 
 export function ExternalDownloadPage({
   onEnterWithExample,
-  onEnterBlankSheet,
-  onEnterDashboard,
+  onStartTour,
+  onOpenInstallInfo,
 }: ExternalDownloadPageProps) {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [showInstallSteps, setShowInstallSteps] = useState(false);
   const [copiedUrl, setCopiedUrl] = useState(false);
 
   const shareUrl =
-    typeof window !== 'undefined'
-      ? `${window.location.origin}/#descargar`
-      : '/#descargar';
+    typeof window !== 'undefined' ? window.location.origin : '/';
 
   const handleInstallAction = async () => {
     if (isInstallable) {
@@ -118,13 +117,14 @@ export function ExternalDownloadPage({
             </a>
           </nav>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
             <button
               type="button"
-              onClick={onEnterDashboard}
-              className="neu-control rounded-xl px-4 py-2 text-xs font-semibold text-slate-950 hover:text-blue-700 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-600"
+              onClick={onStartTour}
+              className="neu-control inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold text-blue-700 hover:text-blue-900 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-600"
             >
-              Abrir aplicación
+              <Compass className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Ver guía paso a paso</span>
             </button>
           </div>
         </div>
@@ -152,11 +152,11 @@ export function ExternalDownloadPage({
               {isInstalled ? (
                 <button
                   type="button"
-                  onClick={onEnterDashboard}
+                  onClick={() => onEnterWithExample(EXAMPLE_DATASETS[0], 'inicio')}
                   className="inline-flex items-center gap-2.5 rounded-2xl bg-emerald-700 px-6 py-3.5 text-sm font-semibold text-white shadow-[0_8px_20px_-4px_rgba(4,120,87,0.45)] hover:bg-emerald-800 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Check className="h-4 w-4" aria-hidden="true" />
-                  <span>App ya instalada · Abrir ahora</span>
+                  <span>App ya instalada</span>
                 </button>
               ) : (
                 <button
@@ -371,25 +371,31 @@ export function ExternalDownloadPage({
                 <div className="flex items-center gap-2">
                   <FileSpreadsheet className="h-4 w-4 text-emerald-700" aria-hidden="true" />
                   <h3 className="font-display text-base font-bold text-slate-950">
-                    Hoja en Blanco
+                    Tu Lista Real (en la App)
                   </h3>
                 </div>
                 <p className="text-xs font-semibold text-emerald-800">
-                  Para tu lista real de Excel
+                  Disponible al instalar en PC o móvil
                 </p>
                 <p className="text-xs text-slate-700 leading-relaxed">
-                  Abre la cuadrícula vacía para escribir tus estudiantes o copiar y pegar directamente desde Excel con Ctrl+V.
+                  Al descargar e instalar la app en tu equipo se desbloquea la hoja en blanco para escribir o pegar tus estudiantes desde Excel con Ctrl+V.
                 </p>
               </div>
 
               <div className="pt-3 border-t border-slate-200/70">
                 <button
                   type="button"
-                  onClick={onEnterBlankSheet}
-                  className="neu-control w-full inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-950 hover:text-blue-700 cursor-pointer whitespace-nowrap"
+                  onClick={() => {
+                    if (onOpenInstallInfo) {
+                      onOpenInstallInfo();
+                    } else {
+                      handleInstallAction();
+                    }
+                  }}
+                  className="neu-control w-full inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-blue-700 hover:text-blue-900 cursor-pointer whitespace-nowrap"
                 >
-                  <span>Empezar con hoja vacía</span>
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  <MonitorDown className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Descargar App para usar</span>
                 </button>
               </div>
             </article>

@@ -78,10 +78,10 @@ export const TOUR_STEPS: TourStep[] = [
   {
     id: 'top-actions',
     section: 'inicio',
-    title: '07. Descargar la App e iniciar',
+    title: '07. Descargar la App y volver a la página',
     description:
-      'Aquí arriba tienes el acceso directo para descargar e instalar la aplicación en tu computadora o teléfono, además de copiar el enlace para compartir.',
-    tip: 'Al terminar este último paso te mostraremos el botón directo de descarga para que empieces a trabajar con tus alumnos.',
+      'Aquí arriba tienes el botón para descargar e instalar la aplicación o regresar a la página web principal cuando quieras.',
+    tip: 'Al terminar este paso volverás automáticamente a la página web para explorar los detalles o descargar la app en tu PC.',
   },
 ];
 
@@ -443,7 +443,7 @@ export function GuidedTour({
             >
               <Check className="h-3.5 w-3.5" aria-hidden="true" />
               <span>
-                {isDemoMode ? 'Finalizar e ir a descargar' : '¡Listo, empezar!'}
+                {isDemoMode ? 'Finalizar y volver a la página' : '¡Listo, empezar!'}
               </span>
             </button>
           ) : (
