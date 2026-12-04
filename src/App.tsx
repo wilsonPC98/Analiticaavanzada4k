@@ -13,7 +13,7 @@ import {
 import { ExcelSheetView } from './components/ExcelSheetView';
 import { ExternalDownloadPage } from './components/ExternalDownloadPage';
 import { OfflineIndicator } from './components/OfflineIndicator';
-import { GuidedTour, TOUR_STEPS, TourTargetId } from './components/GuidedTour';
+import { GuidedTour, getTourSteps, TourTargetId } from './components/GuidedTour';
 import {
   DownloadAppModal,
   DownloadModalReason,
@@ -113,8 +113,9 @@ export default function App() {
     loadGuideDismissed
   );
 
+  const activeTourSteps = getTourSteps(isDemoMode, students.length > 0);
   const activeTourTarget: TourTargetId | null = tourOpen
-    ? TOUR_STEPS[Math.max(0, Math.min(TOUR_STEPS.length - 1, tourStepIndex))].id
+    ? activeTourSteps[Math.max(0, Math.min(activeTourSteps.length - 1, tourStepIndex))].id
     : null;
 
   const analytics = useMemo(
@@ -203,9 +204,10 @@ export default function App() {
       setTopCount(5);
       setIsExternalLanding(false);
     }
+    const stepsForMode = getTourSteps(isDemoMode, isDemoMode ? true : students.length > 0);
     setTourStepIndex(0);
     setTourOpen(true);
-    setActiveSection(TOUR_STEPS[0].section);
+    setActiveSection(stepsForMode[0].section);
     if (typeof window !== 'undefined' && window.innerWidth < 768) {
       setSidebarOpen(false);
     }
@@ -213,8 +215,9 @@ export default function App() {
   };
 
   const handleTourStepChange = (nextIndex: number) => {
-    const clamped = Math.max(0, Math.min(TOUR_STEPS.length - 1, nextIndex));
-    const step = TOUR_STEPS[clamped];
+    const stepsForMode = getTourSteps(isDemoMode, isDemoMode ? true : students.length > 0);
+    const clamped = Math.max(0, Math.min(stepsForMode.length - 1, nextIndex));
+    const step = stepsForMode[clamped];
     setActiveKpiModal(null);
     setTourStepIndex(clamped);
     setActiveSection(step.section);
@@ -283,10 +286,11 @@ export default function App() {
   const handleReplaceAllStudents = (next: StudentRecord[], message?: string) => {
     setStudents(next);
     if (next.length > 0) {
-      setTopCount((prev) => Math.max(1, Math.min(next.length, prev)));
       if (!next.some((s) => s.id === selectedStudentId)) {
         setSelectedStudentId(next[0].id);
       }
+    } else {
+      setSelectedStudentId('');
     }
     if (message) {
       setToastMessage(message);
@@ -300,6 +304,9 @@ export default function App() {
       );
       return [...cleanedPrev, ...added];
     });
+    if (!selectedStudentId && added.length > 0) {
+      setSelectedStudentId(added[0].id);
+    }
     setToastMessage(`${added.length} estudiantes agregados y analizados`);
   };
 
@@ -307,6 +314,7 @@ export default function App() {
     setStudents([]);
     setSelectedStudentId('');
     setTopCount(5);
+    setTableFilter('all');
     try {
       localStorage.removeItem(STORAGE_KEY);
     } catch {
@@ -327,6 +335,7 @@ export default function App() {
   };
 
   const openExternalLanding = () => {
+    if (!isDemoMode) return;
     setIsExternalLanding(true);
     try {
       window.history.replaceState({}, '', '/');
@@ -337,6 +346,10 @@ export default function App() {
   };
 
   const handleLoadExample = (dataset: ExampleDataset, goToSection: 'inicio' | 'lista') => {
+    if (!isDemoMode) {
+      exitExternalLanding(goToSection);
+      return;
+    }
     markWelcomeSeen();
     setActiveExampleId(dataset.id);
     setStudents(dataset.students);
@@ -492,8 +505,17 @@ export default function App() {
                   <Compass className="h-4 w-4" aria-hidden="true" />
                 </div>
                 <p className="text-xs sm:text-sm text-slate-800 leading-snug">
-                  <strong className="text-slate-950">¿Primera vez usando la plataforma?</strong>{' '}
-                  Recorre todas las funciones en 7 pasos sencillos y al finalizar descarga la aplicación en tu equipo.
+                  {isDemoMode ? (
+                    <>
+                      <strong className="text-slate-950">¿Primera vez usando la plataforma?</strong>{' '}
+                      Recorre todas las funciones en 7 pasos sencillos y al finalizar descarga la aplicación en tu equipo.
+                    </>
+                  ) : (
+                    <>
+                      <strong className="text-slate-950">Tu espacio está listo para tu clase.</strong>{' '}
+                      Carga tus notas desde Excel en «Escribir o Pegar Notas» o abre la guía rápida cuando quieras.
+                    </>
+                  )}
                 </p>
               </div>
 
@@ -597,6 +619,7 @@ export default function App() {
               onAppendStudents={handleAppendStudents}
               onGoToInicio={() => handleSelectSection('inicio')}
               onRequestAppDownload={() => setDownloadModalReason('demo-limit')}
+              onNotify={setToastMessage}
             />
           )}
         </main>
@@ -620,13 +643,15 @@ export default function App() {
             >
               Guía de uso
             </button>
-            <button
-              type="button"
-              onClick={openExternalLanding}
-              className="font-semibold text-blue-700 hover:underline cursor-pointer"
-            >
-              Volver a la página principal
-            </button>
+            {isDemoMode && (
+              <button
+                type="button"
+                onClick={openExternalLanding}
+                className="font-semibold text-blue-700 hover:underline cursor-pointer"
+              >
+                Volver a la página principal
+              </button>
+            )}
           </div>
         </footer>
       </div>
@@ -642,6 +667,7 @@ export default function App() {
         isOpen={tourOpen}
         stepIndex={tourStepIndex}
         isDemoMode={isDemoMode}
+        hasStudents={students.length > 0}
         onChangeStep={handleTourStepChange}
         onClose={handleCloseTour}
       />

@@ -187,7 +187,7 @@ export function ExternalDownloadPage({
                   className="inline-flex items-center gap-2.5 rounded-2xl bg-emerald-700 px-6 py-3.5 text-sm font-semibold text-white shadow-[0_8px_20px_-4px_rgba(4,120,87,0.45)] hover:bg-emerald-800 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Check className="h-4 w-4" aria-hidden="true" />
-                  <span>App ya instalada</span>
+                  <span>Abrir mi aplicación</span>
                 </button>
               ) : (
                 <button

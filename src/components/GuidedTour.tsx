@@ -85,10 +85,68 @@ export const TOUR_STEPS: TourStep[] = [
   },
 ];
 
+export function getTourSteps(isDemoMode: boolean, hasStudents: boolean): TourStep[] {
+  if (isDemoMode) {
+    return TOUR_STEPS;
+  }
+
+  if (!hasStudents) {
+    return [
+      {
+        id: 'excel-grid',
+        section: 'excel',
+        title: '01. Carga tu curso como en Excel',
+        description:
+          'Tu aplicación instalada inicia vacía y lista para tu clase. Copia tus filas desde Excel y pégalas con Ctrl+V, sube un archivo CSV o agrega estudiantes fila por fila.',
+        tip: 'Todo lo que cargues aquí se guarda automáticamente en tu equipo y funciona incluso sin conexión a internet.',
+      },
+      {
+        id: 'full-table',
+        section: 'lista',
+        title: '02. Consulta y edita notas rápidas',
+        description:
+          'Una vez agregues estudiantes, aquí podrás buscarlos por nombre, filtrar aprobados o casos de apoyo y corregir cualquier calificación con un solo clic.',
+        tip: 'En la vista «Inicio» aparecerán automáticamente las tarjetas de resumen, el Top de mejores promedios y las gráficas comparativas.',
+      },
+      {
+        id: 'top-actions',
+        section: 'inicio',
+        title: '03. Botones principales y reporte Excel',
+        description:
+          'Desde la barra superior entras directo a «Pegar o escribir notas» y descargas tu reporte listo en Excel con promedios y lugares calculados.',
+        tip: 'Cuando agregues tus primeros alumnos y abras «Guía» de nuevo, también recorrerás las gráficas y el Cuadro de Honor paso a paso.',
+      },
+    ];
+  }
+
+  return TOUR_STEPS.map((s) => {
+    if (s.id === 'excel-grid') {
+      return {
+        ...s,
+        title: '06. Hoja tipo Excel para editar o sumar filas',
+        description:
+          'Copia tus filas desde Excel y pégalas con Ctrl+V en cualquier celda, agrega nuevos estudiantes manualmente o importa un archivo CSV en segundos.',
+        tip: 'Cada cambio se guarda automáticamente en tu dispositivo para trabajar sin internet cuando quieras.',
+      };
+    }
+    if (s.id === 'top-actions') {
+      return {
+        ...s,
+        title: '07. Exportar reporte listo a Excel',
+        description:
+          'Aquí arriba tienes acceso rápido para volver a «Pegar o escribir notas» y descargar el archivo Excel con todos los lugares y promedios ordenados.',
+        tip: 'Ya conoces toda tu aplicación instalada. Puedes repetir esta guía cuando lo necesites desde «Guía».',
+      };
+    }
+    return s;
+  });
+}
+
 interface GuidedTourProps {
   isOpen: boolean;
   stepIndex: number;
   isDemoMode?: boolean;
+  hasStudents?: boolean;
   onChangeStep: (nextIndex: number) => void;
   onClose: (completed?: boolean) => void;
 }
@@ -106,14 +164,16 @@ export function GuidedTour({
   isOpen,
   stepIndex,
   isDemoMode = true,
+  hasStudents = true,
   onChangeStep,
   onClose,
 }: GuidedTourProps) {
-  const safeIndex = Math.max(0, Math.min(TOUR_STEPS.length - 1, stepIndex));
-  const step = TOUR_STEPS[safeIndex];
+  const steps = getTourSteps(isDemoMode, hasStudents);
+  const safeIndex = Math.max(0, Math.min(steps.length - 1, stepIndex));
+  const step = steps[safeIndex];
   const isFirst = safeIndex === 0;
-  const isLast = safeIndex === TOUR_STEPS.length - 1;
-  const progressPercent = ((safeIndex + 1) / TOUR_STEPS.length) * 100;
+  const isLast = safeIndex === steps.length - 1;
+  const progressPercent = ((safeIndex + 1) / steps.length) * 100;
 
   const cardRef = useRef<HTMLElement | null>(null);
   const [targetRect, setTargetRect] = useState<RectBox | null>(null);
@@ -358,7 +418,7 @@ export function GuidedTour({
             </div>
             <div className="min-w-0">
               <span className="block text-[11px] font-bold text-blue-700 font-mono-tabular">
-                Guía interactiva · Paso {safeIndex + 1} de {TOUR_STEPS.length}
+                Guía interactiva · Paso {safeIndex + 1} de {steps.length}
               </span>
               <h2 className="font-display text-base font-bold text-slate-950 leading-snug">
                 {step.title}
@@ -386,7 +446,7 @@ export function GuidedTour({
             />
           </div>
           <div className="flex items-center justify-between gap-1.5">
-            {TOUR_STEPS.map((item, idx) => {
+            {steps.map((item, idx) => {
               const isCurrent = idx === safeIndex;
               const isDone = idx < safeIndex;
               return (

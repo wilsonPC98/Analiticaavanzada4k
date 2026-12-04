@@ -1,4 +1,4 @@
-import { useState, useMemo, KeyboardEvent } from 'react';
+import { useState, useMemo, useEffect, KeyboardEvent } from 'react';
 import {
   Search,
   X,
@@ -62,11 +62,18 @@ export function GradesTable({
   onRequestAppDownload,
 }: GradesTableProps) {
   const [search, setSearch] = useState('');
+  const [confirmReset, setConfirmReset] = useState(false);
   const [editingCell, setEditingCell] = useState<{
     studentId: string;
     moduleKey: ModuleKey;
   } | null>(null);
   const [draftValue, setDraftValue] = useState('');
+
+  useEffect(() => {
+    if (!confirmReset) return;
+    const timer = window.setTimeout(() => setConfirmReset(false), 4500);
+    return () => window.clearTimeout(timer);
+  }, [confirmReset]);
 
   const counts = useMemo(() => {
     const approved = students.filter((s) => s.isFullyApproved).length;
@@ -230,14 +237,36 @@ export function GradesTable({
                 </button>
 
                 {hasModifications && (
-                  <button
-                    type="button"
-                    onClick={onResetGrades}
-                    className="neu-control inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-medium text-rose-700 hover:text-rose-900 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-600"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Vaciar lista</span>
-                  </button>
+                  <div className="inline-flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!confirmReset) {
+                          setConfirmReset(true);
+                          return;
+                        }
+                        setConfirmReset(false);
+                        onResetGrades();
+                      }}
+                      className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-600 transition-colors ${
+                        confirmReset
+                          ? 'bg-rose-600 text-white hover:bg-rose-700 font-semibold'
+                          : 'neu-control text-rose-700 hover:text-rose-900'
+                      }`}
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{confirmReset ? '¿Confirmar vaciar lista?' : 'Vaciar lista'}</span>
+                    </button>
+                    {confirmReset && (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmReset(false)}
+                        className="neu-control rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-700 hover:text-slate-950 cursor-pointer"
+                      >
+                        Cancelar
+                      </button>
+                    )}
+                  </div>
                 )}
               </>
             )}
@@ -246,7 +275,7 @@ export function GradesTable({
 
         <div className="glass-panel rounded-3xl p-5 sm:p-6 xl:col-span-5 min-w-0 overflow-hidden">
           <GradeDonutChart
-            students={filteredAndSorted.length > 0 ? filteredAndSorted : students}
+            students={filteredAndSorted}
             title="Resumen de notas mostradas"
             subtitle={`Viendo ${filteredAndSorted.length} de ${students.length} estudiantes (${filteredAndSorted.length * MODULES.length} notas)`}
             compact
@@ -473,6 +502,7 @@ export function GradesTable({
                                 max={100}
                                 autoFocus
                                 value={draftValue}
+                                onFocus={(e) => e.currentTarget.select()}
                                 onChange={(e) => setDraftValue(e.target.value)}
                                 onBlur={commitEdit}
                                 onKeyDown={handleKeyDown}

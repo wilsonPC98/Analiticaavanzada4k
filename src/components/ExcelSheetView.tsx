@@ -1,4 +1,4 @@
-import { useState, ClipboardEvent, ChangeEvent } from 'react';
+import { useState, useRef, useEffect, ClipboardEvent, ChangeEvent } from 'react';
 import {
   Plus,
   Trash2,
@@ -28,6 +28,7 @@ interface ExcelSheetViewProps {
   onAppendStudents: (added: StudentRecord[]) => void;
   onGoToInicio: () => void;
   onRequestAppDownload: () => void;
+  onNotify?: (message: string) => void;
 }
 
 type SheetColumnKey = 'nombre' | 'apellido' | ModuleKey;
@@ -51,10 +52,34 @@ export function ExcelSheetView({
   onAppendStudents,
   onGoToInicio,
   onRequestAppDownload,
+  onNotify,
 }: ExcelSheetViewProps) {
   const [pasteBoxOpen, setPasteBoxOpen] = useState(false);
   const [rawPasteText, setRawPasteText] = useState('');
   const [pasteMode, setPasteMode] = useState<'replace' | 'append'>('replace');
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [editingNumeric, setEditingNumeric] = useState<{
+    rowIndex: number;
+    colKey: SheetColumnKey;
+    raw: string;
+  } | null>(null);
+  const [pendingFocusStudentId, setPendingFocusStudentId] = useState<string | null>(null);
+  const nameInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
+
+  useEffect(() => {
+    if (!confirmClear) return;
+    const timer = window.setTimeout(() => setConfirmClear(false), 4500);
+    return () => window.clearTimeout(timer);
+  }, [confirmClear]);
+
+  useEffect(() => {
+    if (!pendingFocusStudentId) return;
+    const el = nameInputRefs.current[pendingFocusStudentId];
+    if (el) {
+      el.focus();
+      setPendingFocusStudentId(null);
+    }
+  }, [students, pendingFocusStudentId]);
 
   const previewParsed = rawPasteText.trim() ? parseExcelText(rawPasteText) : [];
 
@@ -67,11 +92,26 @@ export function ExcelSheetView({
       onRequestAppDownload();
       return;
     }
+
+    if (colKey === 'nombre' || colKey === 'apellido') {
+      const next = students.map((student, idx) => {
+        if (idx !== rowIndex) return student;
+        return colKey === 'nombre'
+          ? { ...student, nombre: value }
+          : { ...student, apellido: value };
+      });
+      onReplaceAllStudents(next);
+      return;
+    }
+
+    setEditingNumeric({ rowIndex, colKey, raw: value });
+    if (value.trim() === '') return;
+
+    const parsedNum = Number(value);
+    if (Number.isNaN(parsedNum)) return;
+    const numVal = clampGrade(parsedNum);
     const next = students.map((student, idx) => {
       if (idx !== rowIndex) return student;
-      if (colKey === 'nombre') return { ...student, nombre: value };
-      if (colKey === 'apellido') return { ...student, apellido: value };
-      const numVal = value.trim() === '' ? 0 : clampGrade(Number(value));
       return {
         ...student,
         grades: {
@@ -81,6 +121,27 @@ export function ExcelSheetView({
       };
     });
     onReplaceAllStudents(next);
+  };
+
+  const handleNumericBlur = (rowIndex: number, colKey: ModuleKey) => {
+    if (
+      editingNumeric &&
+      editingNumeric.rowIndex === rowIndex &&
+      editingNumeric.colKey === colKey
+    ) {
+      const trimmed = editingNumeric.raw.trim();
+      const finalVal = trimmed === '' ? 0 : clampGrade(Number(trimmed));
+      const next = students.map((student, idx) =>
+        idx === rowIndex
+          ? {
+              ...student,
+              grades: { ...student.grades, [colKey]: finalVal },
+            }
+          : student
+      );
+      onReplaceAllStudents(next);
+      setEditingNumeric(null);
+    }
   };
 
   // Pegado directo estilo Excel dentro de cualquier celda de la cuadrícula
@@ -95,6 +156,7 @@ export function ExcelSheetView({
     }
 
     e.preventDefault();
+    setEditingNumeric(null);
     const lines = text
       .replace(/\r\n/g, '\n')
       .replace(/\r/g, '\n')
@@ -143,15 +205,24 @@ export function ExcelSheetView({
 
   const handleAddRow = () => {
     const newRow = createEmptyStudent(students.length + 1);
+    setPendingFocusStudentId(newRow.id);
     onReplaceAllStudents([...students, newRow], 'Nueva fila agregada');
   };
 
   const handleDeleteRow = (rowIndex: number) => {
+    setEditingNumeric(null);
     const next = students.filter((_, idx) => idx !== rowIndex);
     onReplaceAllStudents(next, 'Fila eliminada');
   };
 
   const handleClearSheet = () => {
+    if (students.length === 0) return;
+    if (!confirmClear) {
+      setConfirmClear(true);
+      return;
+    }
+    setConfirmClear(false);
+    setEditingNumeric(null);
     onReplaceAllStudents(
       [],
       'Lista vaciada. Pega tus datos desde Excel o agrega tu primer estudiante.'
@@ -160,6 +231,7 @@ export function ExcelSheetView({
 
   const handleApplyPasteBox = () => {
     if (previewParsed.length === 0) return;
+    setEditingNumeric(null);
     if (pasteMode === 'replace') {
       onReplaceAllStudents(
         previewParsed,
@@ -180,9 +252,14 @@ export function ExcelSheetView({
       const content = typeof reader.result === 'string' ? reader.result : '';
       const parsed = parseExcelText(content);
       if (parsed.length > 0) {
+        setEditingNumeric(null);
         onReplaceAllStudents(
           parsed,
           `Archivo importado: ${parsed.length} estudiantes analizados`
+        );
+      } else if (onNotify) {
+        onNotify(
+          'No se encontraron filas válidas en el archivo. Usa columnas: Nombre, Apellido y M1 a M6.'
         );
       }
     };
@@ -282,14 +359,31 @@ export function ExcelSheetView({
               />
             </label>
 
-            <button
-              type="button"
-              onClick={handleClearSheet}
-              className="neu-control inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-800 hover:text-rose-800 whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Eraser className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Borrar todo</span>
-            </button>
+            {students.length > 0 && (
+              <div className="inline-flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={handleClearSheet}
+                  className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                    confirmClear
+                      ? 'bg-rose-600 text-white hover:bg-rose-700'
+                      : 'neu-control text-slate-800 hover:text-rose-800'
+                  }`}
+                >
+                  <Eraser className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{confirmClear ? '¿Confirmar borrar todo?' : 'Borrar todo'}</span>
+                </button>
+                {confirmClear && (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmClear(false)}
+                    className="neu-control rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-700 hover:text-slate-950 cursor-pointer"
+                  >
+                    Cancelar
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         )}
 
@@ -451,14 +545,42 @@ export function ExcelSheetView({
                           }`}
                         >
                           <input
+                            ref={
+                              col.key === 'nombre'
+                                ? (el) => {
+                                    nameInputRefs.current[student.id] = el;
+                                  }
+                                : undefined
+                            }
                             type={col.isNumeric ? 'number' : 'text'}
                             min={col.isNumeric ? 0 : undefined}
                             max={col.isNumeric ? 100 : undefined}
-                            value={rawVal}
+                            value={
+                              col.isNumeric &&
+                              editingNumeric?.rowIndex === rowIdx &&
+                              editingNumeric?.colKey === col.key
+                                ? editingNumeric.raw
+                                : rawVal
+                            }
                             readOnly={isDemoMode}
                             placeholder={col.isNumeric ? '0' : col.label}
                             aria-label={`${col.label} fila ${rowIdx + 1}`}
                             onClick={isDemoMode ? onRequestAppDownload : undefined}
+                            onFocus={(e) => {
+                              if (!isDemoMode && col.isNumeric) {
+                                e.currentTarget.select();
+                                setEditingNumeric({
+                                  rowIndex: rowIdx,
+                                  colKey: col.key,
+                                  raw: String(rawVal),
+                                });
+                              }
+                            }}
+                            onBlur={() => {
+                              if (col.isNumeric) {
+                                handleNumericBlur(rowIdx, col.key as ModuleKey);
+                              }
+                            }}
                             onChange={(e) => handleCellChange(rowIdx, col.key, e.target.value)}
                             onPaste={(e) => {
                               if (isDemoMode) {

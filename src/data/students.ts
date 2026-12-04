@@ -167,7 +167,8 @@ export function formatPersonName(nombre: string, apellido: string): string {
         return word.charAt(0).toUpperCase() + word.slice(1);
       })
       .join(' ');
-  return `${toTitle(nombre)} ${toTitle(apellido)}`;
+  const combined = `${toTitle(nombre)} ${toTitle(apellido)}`.trim();
+  return combined || 'Estudiante sin nombre';
 }
 
 export function computeAnalytics(students: StudentRecord[], topCount = 5) {
@@ -297,6 +298,7 @@ export function parseExcelText(rawText: string): StudentRecord[] {
   if (lines.length === 0) return [];
 
   const parsed: StudentRecord[] = [];
+  let hasRankPrefixColumn = false;
 
   lines.forEach((line, idx) => {
     // Detect separator: tab (Excel/Sheets), semicolon, or comma
@@ -309,16 +311,29 @@ export function parseExcelText(rawText: string): StudentRecord[] {
 
     if (cells.length < 2) return;
 
-    // Detect and skip header row (e.g. "Nombre | Apellido | Módulo 1 ...")
+    // Detect and skip header row (e.g. "Nombre | Apellido | Módulo 1 ..." or exported CSV "Lugar | Nombre | Apellido(s)...")
     const firstLower = cells[0].toLowerCase();
     const secondLower = (cells[1] ?? '').toLowerCase();
-    if (
+    const thirdLower = (cells[2] ?? '').toLowerCase();
+    const isHeaderRow =
       idx === 0 &&
-      (firstLower.includes('nombre') ||
+      (firstLower.includes('lugar') ||
+        firstLower === '#' ||
+        firstLower.includes('nombre') ||
         firstLower.includes('estudiante') ||
+        firstLower.includes('alumno') ||
+        secondLower.includes('nombre') ||
         secondLower.includes('apellido') ||
-        cells.some((c) => c.toLowerCase().includes('módulo') || c.toLowerCase().includes('modulo')))
-    ) {
+        thirdLower.includes('apellido') ||
+        cells.some((c) => c.toLowerCase().includes('módulo') || c.toLowerCase().includes('modulo')));
+
+    if (isHeaderRow) {
+      if (
+        (firstLower.includes('lugar') || firstLower === '#' || firstLower === 'no' || firstLower === 'no.') &&
+        secondLower.includes('nombre')
+      ) {
+        hasRankPrefixColumn = true;
+      }
       return;
     }
 
@@ -335,12 +350,24 @@ export function parseExcelText(rawText: string): StudentRecord[] {
       return cleaned !== '' && !Number.isNaN(Number(cleaned));
     };
 
-    let nombre = cells[0] || '';
+    // Strip leading rank/index column if header had Lugar/# or row starts with integer rank followed by non-numeric name
+    let effectiveCells = cells;
+    if (
+      hasRankPrefixColumn ||
+      (cells.length >= 9 &&
+        /^[#]?\d{1,4}$/.test(cells[0]) &&
+        !isNumericCell(cells[1]) &&
+        !isNumericCell(cells[2]))
+    ) {
+      effectiveCells = cells.slice(1);
+    }
+
+    let nombre = effectiveCells[0] || '';
     let apellido = '';
     let gradeStartIndex = 2;
 
     // Support 7-column paste: "Full Name | M1 | M2 | M3 | M4 | M5 | M6"
-    if (cells.length >= 7 && isNumericCell(cells[1])) {
+    if (effectiveCells.length >= 7 && isNumericCell(effectiveCells[1])) {
       const parts = nombre.split(/\s+/);
       if (parts.length > 1) {
         const splitIdx = Math.ceil(parts.length / 2);
@@ -349,7 +376,7 @@ export function parseExcelText(rawText: string): StudentRecord[] {
       }
       gradeStartIndex = 1;
     } else {
-      apellido = cells[1] || '';
+      apellido = effectiveCells[1] || '';
       gradeStartIndex = 2;
     }
 
@@ -360,12 +387,12 @@ export function parseExcelText(rawText: string): StudentRecord[] {
       nombre,
       apellido,
       grades: {
-        m1: parseNum(cells[gradeStartIndex]),
-        m2: parseNum(cells[gradeStartIndex + 1]),
-        m3: parseNum(cells[gradeStartIndex + 2]),
-        m4: parseNum(cells[gradeStartIndex + 3]),
-        m5: parseNum(cells[gradeStartIndex + 4]),
-        m6: parseNum(cells[gradeStartIndex + 5]),
+        m1: parseNum(effectiveCells[gradeStartIndex]),
+        m2: parseNum(effectiveCells[gradeStartIndex + 1]),
+        m3: parseNum(effectiveCells[gradeStartIndex + 2]),
+        m4: parseNum(effectiveCells[gradeStartIndex + 3]),
+        m5: parseNum(effectiveCells[gradeStartIndex + 4]),
+        m6: parseNum(effectiveCells[gradeStartIndex + 5]),
       },
     });
   });
