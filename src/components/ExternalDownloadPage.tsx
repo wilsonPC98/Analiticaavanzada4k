@@ -476,7 +476,7 @@ export function ExternalDownloadPage({
               Creador y Soluciones Digitales
             </span>
             <h2 className="font-display text-2xl font-bold text-slate-950">
-              Wipuc Tech — Innovación y herramientas digitales a tu alcance
+              Wilpuc Tech — Innovación y herramientas digitales a tu alcance
             </h2>
           </div>
 
@@ -489,7 +489,7 @@ export function ExternalDownloadPage({
                   </div>
                   <div className="min-w-0">
                     <h3 className="font-display text-base sm:text-lg font-bold text-slate-950">
-                      Wipuc Tech
+                      Wilpuc Tech
                     </h3>
                     <p className="text-xs font-semibold text-blue-700">
                       Desarrollo de aplicaciones y herramientas digitales
@@ -498,7 +498,7 @@ export function ExternalDownloadPage({
                 </div>
 
                 <p className="text-sm text-slate-700 leading-relaxed">
-                  Creamos herramientas digitales prácticas pensadas para simplificar el trabajo diario. En <strong className="text-slate-950">Wipuc Tech</strong> diseñamos aplicaciones educativas, paneles de análisis de datos, hojas interactivas tipo Excel y soluciones web a la medida para docentes, profesionales y negocios.
+                  Creamos herramientas digitales prácticas pensadas para simplificar el trabajo diario. En <strong className="text-slate-950">Wilpuc Tech</strong> diseñamos aplicaciones educativas, paneles de análisis de datos, hojas interactivas tipo Excel y soluciones web a la medida para docentes, profesionales y negocios.
                 </p>
               </div>
 
@@ -527,7 +527,7 @@ export function ExternalDownloadPage({
 
               <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-slate-200/70">
                 <a
-                  href={`mailto:${contactEmail}?subject=Consulta%20-%20Wipuc%20Tech`}
+                  href={`mailto:${contactEmail}?subject=Consulta%20-%20Wilpuc%20Tech`}
                   className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white shadow-[0_6px_16px_-4px_rgba(37,99,235,0.45)] hover:bg-blue-700 transition-colors whitespace-nowrap"
                 >
                   <Mail className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -560,7 +560,7 @@ export function ExternalDownloadPage({
       <footer className="border-t border-slate-200/70 bg-white/45 py-6">
         <div className="mx-auto max-w-6xl px-5 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-medium text-slate-700 text-center sm:text-left">
           <span className="font-display font-bold text-slate-950">
-            Wipuc Tech — Innovación y herramientas digitales a tu alcance
+            Wilpuc Tech — Innovación y herramientas digitales a tu alcance
           </span>
           <span>
             Contacto:{' '}

@@ -103,7 +103,7 @@ export function WelcomeGlassModal({
         </div>
 
         <p className="pt-2 border-t border-slate-200/70 text-[11px] font-medium text-slate-700 text-center">
-          Desarrollado por <strong className="text-blue-700">Wipuc Tech</strong> — Innovación y herramientas digitales a tu alcance
+          Desarrollado por <strong className="text-blue-700">Wilpuc Tech</strong> — Innovación y herramientas digitales a tu alcance
         </p>
       </div>
     </div>

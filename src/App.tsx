@@ -604,7 +604,7 @@ export default function App() {
 
         <footer className="py-4 border-t border-slate-200/70 flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between text-xs font-medium text-slate-700">
           <span>
-            <strong className="text-slate-950">Wipuc Tech</strong> — Innovación y herramientas digitales a tu alcance ·{' '}
+            <strong className="text-slate-950">Wilpuc Tech</strong> — Innovación y herramientas digitales a tu alcance ·{' '}
             <a
               href="mailto:negociosapk01@gmail.com"
               className="font-semibold text-blue-700 hover:underline"
