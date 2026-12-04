@@ -1,4 +1,4 @@
-export type ModuleKey = 'm1' | 'm2' | 'm3' | 'm4' | 'm5' | 'm6';
+export type ModuleKey = string;
 
 export interface ModuleDefinition {
   key: ModuleKey;
@@ -6,7 +6,7 @@ export interface ModuleDefinition {
   shortLabel: string;
 }
 
-export const MODULES: ModuleDefinition[] = [
+export const DEFAULT_MODULES: ModuleDefinition[] = [
   { key: 'm1', label: 'Módulo 1', shortLabel: 'M1' },
   { key: 'm2', label: 'Módulo 2', shortLabel: 'M2' },
   { key: 'm3', label: 'Módulo 3', shortLabel: 'M3' },
@@ -15,7 +15,51 @@ export const MODULES: ModuleDefinition[] = [
   { key: 'm6', label: 'Módulo 6', shortLabel: 'M6' },
 ];
 
+export const MODULES: ModuleDefinition[] = DEFAULT_MODULES;
+export const MAX_MODULES = 12;
 export const PASSING_THRESHOLD = 80;
+
+export function buildShortModuleLabel(label: string, fallbackIndex: number): string {
+  const trimmed = label.trim();
+  const modMatch = trimmed.match(/^m[oó]dulo\s*(\d+)$/i);
+  if (modMatch) {
+    return `M${modMatch[1]}`;
+  }
+  if (trimmed.length <= 6) {
+    return trimmed || `M${fallbackIndex}`;
+  }
+  return trimmed.slice(0, 5).trim() + '.';
+}
+
+export function getNextModuleDefinition(existing: ModuleDefinition[]): ModuleDefinition {
+  let maxNum = existing.length;
+  existing.forEach((m) => {
+    const match = m.key.match(/^m(\d+)$/);
+    if (match) {
+      maxNum = Math.max(maxNum, Number(match[1]));
+    }
+  });
+  let nextNum = maxNum + 1;
+  const usedKeys = new Set(existing.map((m) => m.key));
+  while (usedKeys.has(`m${nextNum}`)) {
+    nextNum += 1;
+  }
+  return {
+    key: `m${nextNum}`,
+    label: `Módulo ${nextNum}`,
+    shortLabel: `M${nextNum}`,
+  };
+}
+
+export function getSpreadsheetColLetter(index: number): string {
+  let n = index;
+  let result = '';
+  while (n >= 0) {
+    result = String.fromCharCode((n % 26) + 65) + result;
+    n = Math.floor(n / 26) - 1;
+  }
+  return result;
+}
 
 const TOP_BADGE_PALETTE = [
   'bg-blue-600 text-white shadow-[0_4px_12px_-2px_rgba(37,99,235,0.45)]',
@@ -171,19 +215,24 @@ export function formatPersonName(nombre: string, apellido: string): string {
   return combined || 'Estudiante sin nombre';
 }
 
-export function computeAnalytics(students: StudentRecord[], topCount = 5) {
+export function computeAnalytics(
+  students: StudentRecord[],
+  topCount = 5,
+  modules: ModuleDefinition[] = DEFAULT_MODULES
+) {
+  const activeModules = modules.length > 0 ? modules : DEFAULT_MODULES;
   const effectiveTopCount =
     students.length === 0
       ? 0
       : Math.max(1, Math.min(students.length, Math.round(topCount || 5)));
 
   const computed = students.map((student) => {
-    const values = MODULES.map((m) => student.grades[m.key]);
+    const values = activeModules.map((m) => student.grades[m.key] ?? 0);
     const sum = values.reduce((acc, val) => acc + val, 0);
-    const average = sum / MODULES.length;
-    const failedModules = MODULES.filter((m) => student.grades[m.key] < PASSING_THRESHOLD).map(
-      (m) => m.key
-    );
+    const average = sum / Math.max(1, activeModules.length);
+    const failedModules = activeModules
+      .filter((m) => (student.grades[m.key] ?? 0) < PASSING_THRESHOLD)
+      .map((m) => m.key);
     return {
       ...student,
       fullName: formatPersonName(student.nombre, student.apellido),
@@ -191,8 +240,8 @@ export function computeAnalytics(students: StudentRecord[], topCount = 5) {
       sum,
       failedModules,
       isFullyApproved: failedModules.length === 0,
-      minGrade: Math.min(...values),
-      maxGrade: Math.max(...values),
+      minGrade: values.length > 0 ? Math.min(...values) : 0,
+      maxGrade: values.length > 0 ? Math.max(...values) : 0,
     };
   });
 
@@ -231,11 +280,11 @@ export function computeAnalytics(students: StudentRecord[], topCount = 5) {
   const alertStudentsCount = enriched.length - fullyApprovedCount;
   const passRate = (fullyApprovedCount / Math.max(1, enriched.length)) * 100;
 
-  const moduleSummaries: ModuleSummary[] = MODULES.map((mod) => {
-    const grades = enriched.map((s) => s.grades[mod.key]);
+  const moduleSummaries: ModuleSummary[] = activeModules.map((mod) => {
+    const grades = enriched.map((s) => s.grades[mod.key] ?? 0);
     const avg = grades.reduce((a, b) => a + b, 0) / Math.max(1, grades.length);
     const topNAvg =
-      topN.reduce((a, s) => a + s.grades[mod.key], 0) / Math.max(1, topN.length);
+      topN.reduce((a, s) => a + (s.grades[mod.key] ?? 0), 0) / Math.max(1, topN.length);
     const passedCount = grades.filter((g) => g >= PASSING_THRESHOLD).length;
     const failedCount = grades.length - passedCount;
     const perfectCount = grades.filter((g) => g === 100).length;
@@ -278,16 +327,27 @@ export function clampGrade(val: number): number {
   return Math.max(0, Math.min(100, Math.round(val)));
 }
 
-export function createEmptyStudent(index: number): StudentRecord {
+export function createEmptyStudent(
+  index: number,
+  modules: ModuleDefinition[] = DEFAULT_MODULES
+): StudentRecord {
+  const grades: Record<string, number> = {};
+  modules.forEach((m) => {
+    grades[m.key] = 0;
+  });
   return {
     id: `est-${Date.now()}-${Math.random().toString(36).slice(2, 6)}-${index}`,
     nombre: '',
     apellido: '',
-    grades: { m1: 0, m2: 0, m3: 0, m4: 0, m5: 0, m6: 0 },
+    grades,
   };
 }
 
-export function parseExcelText(rawText: string): StudentRecord[] {
+export function parseExcelText(
+  rawText: string,
+  modules: ModuleDefinition[] = DEFAULT_MODULES
+): StudentRecord[] {
+  const activeModules = modules.length > 0 ? modules : DEFAULT_MODULES;
   const lines = rawText
     .replace(/\r\n/g, '\n')
     .replace(/\r/g, '\n')
@@ -354,7 +414,7 @@ export function parseExcelText(rawText: string): StudentRecord[] {
     let effectiveCells = cells;
     if (
       hasRankPrefixColumn ||
-      (cells.length >= 9 &&
+      (cells.length >= activeModules.length + 3 &&
         /^[#]?\d{1,4}$/.test(cells[0]) &&
         !isNumericCell(cells[1]) &&
         !isNumericCell(cells[2]))
@@ -366,8 +426,8 @@ export function parseExcelText(rawText: string): StudentRecord[] {
     let apellido = '';
     let gradeStartIndex = 2;
 
-    // Support 7-column paste: "Full Name | M1 | M2 | M3 | M4 | M5 | M6"
-    if (effectiveCells.length >= 7 && isNumericCell(effectiveCells[1])) {
+    // Support paste without separate apellido column: "Full Name | M1 | M2 | ..."
+    if (effectiveCells.length >= activeModules.length + 1 && isNumericCell(effectiveCells[1])) {
       const parts = nombre.split(/\s+/);
       if (parts.length > 1) {
         const splitIdx = Math.ceil(parts.length / 2);
@@ -382,35 +442,33 @@ export function parseExcelText(rawText: string): StudentRecord[] {
 
     if (!nombre && !apellido) return;
 
+    const grades: Record<string, number> = {};
+    activeModules.forEach((mod, modIdx) => {
+      grades[mod.key] = parseNum(effectiveCells[gradeStartIndex + modIdx]);
+    });
+
     parsed.push({
       id: `est-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
       nombre,
       apellido,
-      grades: {
-        m1: parseNum(effectiveCells[gradeStartIndex]),
-        m2: parseNum(effectiveCells[gradeStartIndex + 1]),
-        m3: parseNum(effectiveCells[gradeStartIndex + 2]),
-        m4: parseNum(effectiveCells[gradeStartIndex + 3]),
-        m5: parseNum(effectiveCells[gradeStartIndex + 4]),
-        m6: parseNum(effectiveCells[gradeStartIndex + 5]),
-      },
+      grades,
     });
   });
 
   return parsed;
 }
 
-export function exportStudentsToCsv(students: EnrichedStudent[], filename = 'calificaciones_modulos.csv') {
+export function exportStudentsToCsv(
+  students: EnrichedStudent[],
+  filename = 'calificaciones_modulos.csv',
+  modules: ModuleDefinition[] = DEFAULT_MODULES
+) {
+  const activeModules = modules.length > 0 ? modules : DEFAULT_MODULES;
   const headers = [
     'Lugar',
     'Nombre',
     'Apellido(s)',
-    'Módulo 1',
-    'Módulo 2',
-    'Módulo 3',
-    'Módulo 4',
-    'Módulo 5',
-    'Módulo 6',
+    ...activeModules.map((m) => m.label),
     'Promedio Final',
     'Resultado (pasa con 80)',
   ];
@@ -427,12 +485,7 @@ export function exportStudentsToCsv(students: EnrichedStudent[], filename = 'cal
     s.rank,
     s.nombre,
     s.apellido,
-    s.grades.m1,
-    s.grades.m2,
-    s.grades.m3,
-    s.grades.m4,
-    s.grades.m5,
-    s.grades.m6,
+    ...activeModules.map((m) => s.grades[m.key] ?? 0),
     s.average.toFixed(2),
     s.isFullyApproved
       ? 'Aprobó todo'

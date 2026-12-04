@@ -41,7 +41,7 @@ export const TOUR_STEPS: TourStep[] = [
     title: '02. Cuadro de Honor (Top N)',
     description:
       'Muestra los mejores promedios del curso ordenados del #1 en adelante. Puedes elegir Top 3, Top 5, Top 10 o escribir el número que quieras arriba a la derecha.',
-    tip: 'Toca cualquier fila de estudiante o «Ver detalle» para revisar sus 6 módulos en grande.',
+    tip: 'Toca cualquier fila de estudiante o «Ver detalle» para revisar todos sus módulos en grande.',
   },
   {
     id: 'grade-donut',
@@ -56,7 +56,7 @@ export const TOUR_STEPS: TourStep[] = [
     section: 'inicio',
     title: '04. Comparación por cada módulo',
     description:
-      'A la izquierda ves el promedio o porcentaje de aprobados en cada módulo (M1 al M6). A la derecha puedes elegir un alumno y compararlo frente al grupo.',
+      'A la izquierda ves el promedio o porcentaje de aprobados en cada módulo activo. A la derecha puedes elegir un alumno y compararlo frente al grupo.',
     tip: 'Pasa el cursor sobre cualquier barra o punto del gráfico para ver los valores exactos.',
   },
   {
@@ -70,10 +70,10 @@ export const TOUR_STEPS: TourStep[] = [
   {
     id: 'excel-grid',
     section: 'excel',
-    title: '06. Hoja tipo Excel (en la App)',
+    title: '06. Hoja tipo Excel y módulos (en la App)',
     description:
-      'Así se ve la hoja para cargar tus estudiantes reales: en la aplicación instalada solo copias tus filas de Excel y presionas Ctrl+V para analizarlas al instante.',
-    tip: 'En esta página web solo puedes mirar ejemplos. Descarga la App en tu PC o celular para pegar y guardar tu grupo real.',
+      'Así se ve la hoja para cargar tus estudiantes reales: en la aplicación instalada copias tus filas de Excel con Ctrl+V y puedes agregar o quitar módulos según tu curso.',
+    tip: 'En esta página web solo puedes mirar ejemplos. Descarga la App en tu PC o celular para personalizar tus módulos y guardar tu grupo real.',
   },
   {
     id: 'top-actions',
@@ -95,9 +95,9 @@ export function getTourSteps(isDemoMode: boolean, hasStudents: boolean): TourSte
       {
         id: 'excel-grid',
         section: 'excel',
-        title: '01. Carga tu curso como en Excel',
+        title: '01. Configura tus módulos y carga tu curso',
         description:
-          'Tu aplicación instalada inicia vacía y lista para tu clase. Copia tus filas desde Excel y pégalas con Ctrl+V, sube un archivo CSV o agrega estudiantes fila por fila.',
+          'Tu aplicación instalada inicia vacía y lista para tu clase. Puedes agregar o quitar módulos, pegar tus filas desde Excel con Ctrl+V, subir un archivo CSV o agregar estudiantes uno por uno.',
         tip: 'Todo lo que cargues aquí se guarda automáticamente en tu equipo y funciona incluso sin conexión a internet.',
       },
       {
@@ -123,9 +123,9 @@ export function getTourSteps(isDemoMode: boolean, hasStudents: boolean): TourSte
     if (s.id === 'excel-grid') {
       return {
         ...s,
-        title: '06. Hoja tipo Excel para editar o sumar filas',
+        title: '06. Hoja tipo Excel y gestión de módulos',
         description:
-          'Copia tus filas desde Excel y pégalas con Ctrl+V en cualquier celda, agrega nuevos estudiantes manualmente o importa un archivo CSV en segundos.',
+          'Agrega, renombra o quita módulos según tu materia, copia tus filas desde Excel y pégalas con Ctrl+V en cualquier celda o importa un archivo CSV en segundos.',
         tip: 'Cada cambio se guarda automáticamente en tu dispositivo para trabajar sin internet cuando quieras.',
       };
     }

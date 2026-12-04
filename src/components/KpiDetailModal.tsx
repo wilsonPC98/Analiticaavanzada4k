@@ -1,8 +1,9 @@
 import { useEffect } from 'react';
 import { X, ArrowRight } from 'lucide-react';
 import {
+  DEFAULT_MODULES,
   EnrichedStudent,
-  MODULES,
+  ModuleDefinition,
   ModuleKey,
   PASSING_THRESHOLD,
   getTopRankBadgeClass,
@@ -26,6 +27,7 @@ export interface KpiModalPayload {
 
 interface KpiDetailModalProps {
   payload: KpiModalPayload | null;
+  modules?: ModuleDefinition[];
   topCount: number;
   onClose: () => void;
   onOpenInFullList: (payload: KpiModalPayload) => void;
@@ -33,6 +35,7 @@ interface KpiDetailModalProps {
 
 export function KpiDetailModal({
   payload,
+  modules = DEFAULT_MODULES,
   topCount,
   onClose,
   onOpenInFullList,
@@ -107,7 +110,7 @@ export function KpiDetailModal({
                 <tr>
                   <th className="py-2.5 pl-4 pr-2 whitespace-nowrap">Lugar</th>
                   <th className="py-2.5 px-3 whitespace-nowrap">Estudiante</th>
-                  {MODULES.map((mod) => (
+                  {modules.map((mod) => (
                     <th
                       key={mod.key}
                       className={`py-2.5 px-2.5 text-right whitespace-nowrap ${
@@ -140,8 +143,8 @@ export function KpiDetailModal({
                     <td className="py-2.5 px-3 whitespace-nowrap font-semibold text-slate-950">
                       {student.fullName}
                     </td>
-                    {MODULES.map((mod) => {
-                      const val = student.grades[mod.key];
+                    {modules.map((mod) => {
+                      const val = student.grades[mod.key] ?? 0;
                       const isLow = val < PASSING_THRESHOLD;
                       const is100 = val === 100;
                       const isFocused = payload.focusModule === mod.key;

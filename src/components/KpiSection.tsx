@@ -7,8 +7,9 @@ import {
   FileSpreadsheet,
 } from 'lucide-react';
 import {
+  DEFAULT_MODULES,
   EnrichedStudent,
-  MODULES,
+  ModuleDefinition,
   ModuleSummary,
   PASSING_THRESHOLD,
   getTopRankBadgeClass,
@@ -22,6 +23,7 @@ interface KpiSectionProps {
   topN: EnrichedStudent[];
   topCount: number;
   allStudents: EnrichedStudent[];
+  modules?: ModuleDefinition[];
   topNAverage: number;
   cohortAverage: number;
   totalStudents: number;
@@ -43,6 +45,7 @@ export function KpiSection({
   topN,
   topCount,
   allStudents,
+  modules = DEFAULT_MODULES,
   topNAverage,
   cohortAverage,
   totalStudents,
@@ -59,6 +62,8 @@ export function KpiSection({
   onOpenKpiModal,
   onNavigateExcel,
 }: KpiSectionProps) {
+  const activeModules = modules.length > 0 ? modules : DEFAULT_MODULES;
+  const maxPointsTotal = activeModules.length * 100;
   const topNDelta = topNAverage - cohortAverage;
 
   if (totalStudents === 0) {
@@ -107,7 +112,7 @@ export function KpiSection({
             onOpenKpiModal({
               type: 'cohort',
               title: 'Promedio General del Grupo',
-              subtitle: `Notas y promedios de los ${totalStudents} ${totalStudents === 1 ? 'estudiante' : 'estudiantes'} en los 6 módulos`,
+              subtitle: `Notas y promedios de los ${totalStudents} ${totalStudents === 1 ? 'estudiante' : 'estudiantes'} en los ${activeModules.length} ${activeModules.length === 1 ? 'módulo' : 'módulos'}`,
               highlightValue: `${cohortAverage.toFixed(2)} pts`,
               highlightLabel: 'Promedio del grupo',
               students: orderedByRank,
@@ -270,7 +275,7 @@ export function KpiSection({
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <p className="text-xs font-semibold text-blue-700">
-                    Cuadro de Honor · Los 6 Módulos
+                    Cuadro de Honor · {activeModules.length === 1 ? activeModules[0].label : `Los ${activeModules.length} Módulos`}
                   </p>
                   <h2 className="font-display text-xl font-bold text-slate-950">
                     Top {topCount} Mejores Promedios del Curso
@@ -380,7 +385,7 @@ export function KpiSection({
                     onOpenKpiModal({
                       type: 'topN',
                       title: `Top ${topCount} · #${student.rank} ${student.fullName}`,
-                      subtitle: `Promedio general de ${student.average.toFixed(2)} puntos · Total: ${student.sum} de 600 puntos`,
+                      subtitle: `Promedio general de ${student.average.toFixed(2)} puntos · Total: ${student.sum} de ${maxPointsTotal} puntos`,
                       highlightValue: `${student.average.toFixed(2)} pts`,
                       highlightLabel: `Lugar #${student.rank}`,
                       students: topN,
@@ -404,20 +409,20 @@ export function KpiSection({
                         {student.fullName}
                       </span>
                       <span className="block text-[11px] font-medium text-slate-600 font-mono-tabular">
-                        Total: {student.sum}/600 · Más baja: {student.minGrade} · Más alta: {student.maxGrade}
+                        Total: {student.sum}/{maxPointsTotal} · Más baja: {student.minGrade} · Más alta: {student.maxGrade}
                       </span>
                     </div>
                   </div>
 
                   <div className="flex items-center justify-between gap-2 sm:gap-3 sm:justify-end min-w-0">
-                    <div className="grid grid-cols-6 gap-1 sm:gap-2">
-                      {MODULES.map((mod) => {
-                        const val = student.grades[mod.key];
+                    <div className="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
+                      {activeModules.map((mod) => {
+                        const val = student.grades[mod.key] ?? 0;
                         const is100 = val === 100;
                         const isLow = val < PASSING_THRESHOLD;
                         return (
                           <div key={mod.key} className="w-7 sm:w-8 text-center">
-                            <span className="block text-[11px] font-medium text-slate-600">
+                            <span className="block text-[11px] font-medium text-slate-600 truncate">
                               {mod.shortLabel}
                             </span>
                             <span
@@ -456,7 +461,7 @@ export function KpiSection({
                 onOpenKpiModal({
                   type: 'topN',
                   title: `Top ${topCount} Mejores Promedios`,
-                  subtitle: `Los ${topCount} estudiantes con mejor promedio general en los 6 módulos`,
+                  subtitle: `Los ${topCount} estudiantes con mejor promedio general en los ${activeModules.length} ${activeModules.length === 1 ? 'módulo' : 'módulos'}`,
                   highlightValue: `${topNAverage.toFixed(2)} pts`,
                   highlightLabel: `Promedio Top ${topCount}`,
                   students: topN,
@@ -479,6 +484,7 @@ export function KpiSection({
         >
           <GradeDonutChart
             students={allStudents}
+            modules={activeModules}
             title="¿Cómo están todas las notas?"
             subtitle="Negro: 80 a 99 · Verde: 100 · Rojo: menor de 80"
           />
@@ -489,6 +495,7 @@ export function KpiSection({
       <AnalyticsCharts
         moduleSummaries={moduleSummaries}
         students={allStudents}
+        modules={activeModules}
         topCount={topCount}
         selectedStudentId={selectedStudentId}
         onSelectStudent={onSelectStudent}

@@ -21,15 +21,21 @@ import {
 import { WelcomeGlassModal } from './components/WelcomeGlassModal';
 import { usePWAInstall } from './hooks/usePWAInstall';
 import {
+  DEFAULT_MODULES,
   EXAMPLE_DATASETS,
   ExampleDataset,
+  MAX_MODULES,
+  ModuleDefinition,
   ModuleKey,
   StudentRecord,
+  buildShortModuleLabel,
   computeAnalytics,
   exportStudentsToCsv,
+  getNextModuleDefinition,
 } from './data/students';
 
 const STORAGE_KEY = 'analitica_avanzada_students_app_v1';
+const MODULES_STORAGE_KEY = 'analitica_avanzada_modules_app_v1';
 const GUIDE_DISMISSED_KEY = 'analitica_avanzada_guide_dismissed_v1';
 const WELCOME_SEEN_SESSION_KEY = 'analitica_avanzada_welcome_seen_v1';
 
@@ -47,6 +53,25 @@ function loadWelcomePending(isDemoMode: boolean): boolean {
     return sessionStorage.getItem(WELCOME_SEEN_SESSION_KEY) !== '1';
   } catch {
     return true;
+  }
+}
+
+function loadInitialModules(isDemoMode: boolean): ModuleDefinition[] {
+  if (isDemoMode) return DEFAULT_MODULES;
+  try {
+    const raw = localStorage.getItem(MODULES_STORAGE_KEY);
+    if (!raw) return DEFAULT_MODULES;
+    const parsed = JSON.parse(raw) as ModuleDefinition[];
+    if (
+      !Array.isArray(parsed) ||
+      parsed.length === 0 ||
+      !parsed.every((m) => typeof m?.key === 'string' && typeof m?.label === 'string')
+    ) {
+      return DEFAULT_MODULES;
+    }
+    return parsed.slice(0, MAX_MODULES);
+  } catch {
+    return DEFAULT_MODULES;
   }
 }
 
@@ -76,6 +101,9 @@ export default function App() {
       (window.navigator as unknown as { standalone?: boolean }).standalone === true);
   const isDemoMode = !isInstalled;
 
+  const [modules, setModules] = useState<ModuleDefinition[]>(() =>
+    loadInitialModules(!isStandaloneInitial)
+  );
   const [students, setStudents] = useState<StudentRecord[]>(() =>
     loadInitialStudents(!isStandaloneInitial)
   );
@@ -113,14 +141,15 @@ export default function App() {
     loadGuideDismissed
   );
 
+  const activeModules = isDemoMode ? DEFAULT_MODULES : modules;
   const activeTourSteps = getTourSteps(isDemoMode, students.length > 0);
   const activeTourTarget: TourTargetId | null = tourOpen
     ? activeTourSteps[Math.max(0, Math.min(activeTourSteps.length - 1, tourStepIndex))].id
     : null;
 
   const analytics = useMemo(
-    () => computeAnalytics(students, topCount),
-    [students, topCount]
+    () => computeAnalytics(students, topCount, activeModules),
+    [students, topCount, activeModules]
   );
 
   const hasModifications = useMemo(() => {
@@ -137,11 +166,21 @@ export default function App() {
     }
   }, [students, isDemoMode]);
 
+  useEffect(() => {
+    if (isDemoMode) return;
+    try {
+      localStorage.setItem(MODULES_STORAGE_KEY, JSON.stringify(modules));
+    } catch {
+      // Ignore storage quota errors silently
+    }
+  }, [modules, isDemoMode]);
+
   // Si está en app instalada, abrir el panel vacío o con lo que el docente ya haya guardado (libre de ejemplos)
   useEffect(() => {
     if (!isDemoMode) {
       setIsExternalLanding(false);
       setWelcomeModalOpen(false);
+      setModules(loadInitialModules(false));
       const saved = loadInitialStudents(false);
       setStudents(saved);
       setSelectedStudentId(saved[0]?.id ?? '');
@@ -383,13 +422,80 @@ export default function App() {
     }
   };
 
+  const handleAddModule = () => {
+    if (isDemoMode) {
+      setDownloadModalReason('demo-limit');
+      return;
+    }
+    if (modules.length >= MAX_MODULES) {
+      setToastMessage(`Puedes tener hasta ${MAX_MODULES} módulos activos a la vez.`);
+      return;
+    }
+    const nextMod = getNextModuleDefinition(modules);
+    setModules((prev) => [...prev, nextMod]);
+    setStudents((prev) =>
+      prev.map((s) => ({
+        ...s,
+        grades: {
+          ...s.grades,
+          [nextMod.key]: s.grades[nextMod.key] ?? 0,
+        },
+      }))
+    );
+    setToastMessage(`${nextMod.label} agregado. Ya puedes anotar o pegar sus notas.`);
+  };
+
+  const handleRemoveModule = (moduleKey: ModuleKey) => {
+    if (isDemoMode) {
+      setDownloadModalReason('demo-limit');
+      return;
+    }
+    if (modules.length <= 1) {
+      setToastMessage('Debe quedar al menos 1 módulo activo.');
+      return;
+    }
+    const target = modules.find((m) => m.key === moduleKey);
+    setModules((prev) => prev.filter((m) => m.key !== moduleKey));
+    if (sortField === moduleKey) {
+      setSortField('rank');
+      setSortDir('asc');
+    }
+    if (activeKpiModal?.focusModule === moduleKey) {
+      setActiveKpiModal(null);
+    }
+    setToastMessage(`${target?.label ?? 'Módulo'} quitado y promedios recalculados.`);
+  };
+
+  const handleRenameModule = (moduleKey: ModuleKey, newLabel: string) => {
+    if (isDemoMode) return;
+    setModules((prev) =>
+      prev.map((m, idx) =>
+        m.key === moduleKey
+          ? {
+              ...m,
+              label: newLabel,
+              shortLabel: buildShortModuleLabel(newLabel, idx + 1),
+            }
+          : m
+      )
+    );
+  };
+
+  const handleResetModules = () => {
+    if (isDemoMode) return;
+    setModules(DEFAULT_MODULES);
+    setSortField('rank');
+    setSortDir('asc');
+    setToastMessage('Módulos restablecidos a los 6 originales (M1 al M6).');
+  };
+
   const handleExportCsv = () => {
     if (analytics.enriched.length === 0) {
       setToastMessage('Todavía no hay estudiantes anotados para descargar.');
       return;
     }
     const ordered = [...analytics.enriched].sort((a, b) => a.rank - b.rank);
-    exportStudentsToCsv(ordered, 'analitica_avanzada_notas.csv');
+    exportStudentsToCsv(ordered, 'analitica_avanzada_notas.csv', activeModules);
     setToastMessage('Archivo listo para abrir en Excel');
   };
 
@@ -546,6 +652,7 @@ export default function App() {
               topN={analytics.topN}
               topCount={analytics.effectiveTopCount || topCount}
               allStudents={analytics.enriched}
+              modules={activeModules}
               topNAverage={analytics.topNAverage}
               cohortAverage={analytics.cohortAverage}
               totalStudents={analytics.enriched.length}
@@ -588,6 +695,7 @@ export default function App() {
 
               <GradesTable
                 students={analytics.enriched}
+                modules={activeModules}
                 topCount={analytics.effectiveTopCount || topCount}
                 selectedStudentId={selectedStudentId}
                 filter={tableFilter}
@@ -613,10 +721,15 @@ export default function App() {
           {activeSection === 'excel' && (
             <ExcelSheetView
               students={students}
+              modules={activeModules}
               isDemoMode={isDemoMode}
               activeTourTarget={activeTourTarget}
               onReplaceAllStudents={handleReplaceAllStudents}
               onAppendStudents={handleAppendStudents}
+              onAddModule={handleAddModule}
+              onRemoveModule={handleRemoveModule}
+              onRenameModule={handleRenameModule}
+              onResetModules={handleResetModules}
               onGoToInicio={() => handleSelectSection('inicio')}
               onRequestAppDownload={() => setDownloadModalReason('demo-limit')}
               onNotify={setToastMessage}
@@ -658,6 +771,7 @@ export default function App() {
 
       <KpiDetailModal
         payload={activeKpiModal}
+        modules={activeModules}
         topCount={analytics.effectiveTopCount || topCount}
         onClose={() => setActiveKpiModal(null)}
         onOpenInFullList={handleOpenInFullList}

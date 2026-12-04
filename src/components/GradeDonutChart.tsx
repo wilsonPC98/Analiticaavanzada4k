@@ -1,8 +1,14 @@
 import { useMemo, useState } from 'react';
-import { EnrichedStudent, MODULES, PASSING_THRESHOLD } from '../data/students';
+import {
+  DEFAULT_MODULES,
+  EnrichedStudent,
+  ModuleDefinition,
+  PASSING_THRESHOLD,
+} from '../data/students';
 
 interface GradeDonutChartProps {
   students: EnrichedStudent[];
+  modules?: ModuleDefinition[];
   title?: string;
   subtitle?: string;
   compact?: boolean;
@@ -21,6 +27,7 @@ interface Segment {
 
 export function GradeDonutChart({
   students,
+  modules = DEFAULT_MODULES,
   title = 'Resumen de todas las notas',
   subtitle,
   compact = false,
@@ -33,8 +40,8 @@ export function GradeDonutChart({
     let below80 = 0;
 
     students.forEach((student) => {
-      MODULES.forEach((mod) => {
-        const grade = student.grades[mod.key];
+      modules.forEach((mod) => {
+        const grade = student.grades[mod.key] ?? 0;
         if (grade === 100) {
           perfect += 1;
         } else if (grade >= PASSING_THRESHOLD) {

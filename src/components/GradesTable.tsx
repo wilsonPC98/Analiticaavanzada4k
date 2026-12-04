@@ -11,8 +11,9 @@ import {
   MonitorDown,
 } from 'lucide-react';
 import {
+  DEFAULT_MODULES,
   EnrichedStudent,
-  MODULES,
+  ModuleDefinition,
   ModuleKey,
   PASSING_THRESHOLD,
   getTopRankBadgeClass,
@@ -26,6 +27,7 @@ export type SortDirection = 'asc' | 'desc';
 
 interface GradesTableProps {
   students: EnrichedStudent[];
+  modules?: ModuleDefinition[];
   topCount: number;
   selectedStudentId: string;
   filter: StatusFilter;
@@ -45,6 +47,7 @@ interface GradesTableProps {
 
 export function GradesTable({
   students,
+  modules = DEFAULT_MODULES,
   topCount,
   selectedStudentId,
   filter,
@@ -61,6 +64,7 @@ export function GradesTable({
   onNavigateExcel,
   onRequestAppDownload,
 }: GradesTableProps) {
+  const activeModules = modules.length > 0 ? modules : DEFAULT_MODULES;
   const [search, setSearch] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
   const [editingCell, setEditingCell] = useState<{
@@ -107,7 +111,7 @@ export function GradesTable({
       else if (sortField === 'average') comparison = a.average - b.average;
       else if (sortField === 'nombre') comparison = a.nombre.localeCompare(b.nombre, 'es');
       else if (sortField === 'apellido') comparison = a.apellido.localeCompare(b.apellido, 'es');
-      else comparison = a.grades[sortField] - b.grades[sortField];
+      else comparison = (a.grades[sortField] ?? 0) - (b.grades[sortField] ?? 0);
 
       return sortDir === 'asc' ? comparison : -comparison;
     });
@@ -276,8 +280,9 @@ export function GradesTable({
         <div className="glass-panel rounded-3xl p-5 sm:p-6 xl:col-span-5 min-w-0 overflow-hidden">
           <GradeDonutChart
             students={filteredAndSorted}
+            modules={activeModules}
             title="Resumen de notas mostradas"
-            subtitle={`Viendo ${filteredAndSorted.length} de ${students.length} estudiantes (${filteredAndSorted.length * MODULES.length} notas)`}
+            subtitle={`Viendo ${filteredAndSorted.length} de ${students.length} estudiantes (${filteredAndSorted.length * activeModules.length} notas)`}
             compact
           />
         </div>
@@ -414,7 +419,7 @@ export function GradesTable({
                       {renderSortIcon('apellido')}
                     </button>
                   </th>
-                  {MODULES.map((mod) => (
+                  {activeModules.map((mod) => (
                     <th key={mod.key} className="py-3 px-2.5 text-right whitespace-nowrap">
                       <button
                         type="button"
@@ -479,8 +484,8 @@ export function GradesTable({
                         {student.apellido || '—'}
                       </td>
 
-                      {MODULES.map((mod) => {
-                        const grade = student.grades[mod.key];
+                      {activeModules.map((mod) => {
+                        const grade = student.grades[mod.key] ?? 0;
                         const isLow = grade < PASSING_THRESHOLD;
                         const is100 = grade === 100;
                         const isEditing =

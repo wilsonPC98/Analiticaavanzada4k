@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { BarChart3, LineChart } from 'lucide-react';
 import {
+  DEFAULT_MODULES,
   EnrichedStudent,
-  MODULES,
+  ModuleDefinition,
   ModuleKey,
   ModuleSummary,
   PASSING_THRESHOLD,
@@ -11,6 +12,7 @@ import {
 interface AnalyticsChartsProps {
   moduleSummaries: ModuleSummary[];
   students: EnrichedStudent[];
+  modules?: ModuleDefinition[];
   topCount: number;
   selectedStudentId: string;
   onSelectStudent: (id: string) => void;
@@ -21,6 +23,7 @@ type ModuleMetricMode = 'average' | 'passRate';
 export function AnalyticsCharts({
   moduleSummaries,
   students,
+  modules = DEFAULT_MODULES,
   topCount,
   selectedStudentId,
   onSelectStudent,
@@ -58,14 +61,17 @@ export function AnalyticsCharts({
   const lineInnerW = lineWidth - linePad.left - linePad.right;
   const lineInnerH = lineHeight - linePad.top - linePad.bottom;
 
-  const studentGrades = MODULES.map((m) => selectedStudent?.grades[m.key] ?? 0);
-  const minStudentGrade = Math.min(...studentGrades);
+  const activeModules = modules.length > 0 ? modules : DEFAULT_MODULES;
+  const studentGrades = activeModules.map((m) => selectedStudent?.grades[m.key] ?? 0);
+  const minStudentGrade = studentGrades.length > 0 ? Math.min(...studentGrades) : 0;
   const lineMinY = minStudentGrade < 60 ? 0 : 60;
   const lineMaxY = 100;
   const lineTicks = lineMinY === 0 ? [0, 25, 50, 80, 100] : [60, 70, 80, 90, 100];
 
   const xPosLine = (idx: number) =>
-    linePad.left + (idx / (MODULES.length - 1)) * lineInnerW;
+    activeModules.length <= 1
+      ? linePad.left + lineInnerW / 2
+      : linePad.left + (idx / (activeModules.length - 1)) * lineInnerW;
 
   const yPosLine = (val: number) => {
     const clamped = Math.max(lineMinY, Math.min(lineMaxY, val));
@@ -78,7 +84,7 @@ export function AnalyticsCharts({
 
   const topNSeries = moduleSummaries.map((m) => m.topNAverage);
   const cohortSeries = moduleSummaries.map((m) => m.average);
-  const studentSeries = MODULES.map((m) => selectedStudent?.grades[m.key] ?? 0);
+  const studentSeries = activeModules.map((m) => selectedStudent?.grades[m.key] ?? 0);
 
   const activeBarMod = hoveredModule
     ? moduleSummaries.find((m) => m.key === hoveredModule)
@@ -111,7 +117,9 @@ export function AnalyticsCharts({
               </div>
               <div className="min-w-0">
                 <h3 className="font-display text-base font-semibold text-slate-950 truncate">
-                  Notas por Módulo (M1 al M6)
+                  {activeModules.length === 1
+                    ? `Notas de ${activeModules[0].label}`
+                    : `Notas por Módulo (${activeModules[0].shortLabel} al ${activeModules[activeModules.length - 1].shortLabel})`}
                 </h3>
                 <p className="text-xs text-slate-700 truncate">
                   {activeBarMod
@@ -267,10 +275,10 @@ export function AnalyticsCharts({
             </svg>
           </div>
 
-          <div className="mt-3 pt-3 border-t border-slate-200/70 grid grid-cols-3 sm:grid-cols-6 gap-2 text-center">
+          <div className="mt-3 pt-3 border-t border-slate-200/70 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 text-center">
             {moduleSummaries.map((mod) => (
-              <div key={mod.key} className="py-1">
-                <span className="block text-[11px] font-semibold text-slate-700">
+              <div key={mod.key} className="py-1 min-w-0">
+                <span className="block text-[11px] font-semibold text-slate-700 truncate">
                   {mod.shortLabel}
                 </span>
                 <span className="font-mono-tabular text-xs font-bold text-slate-950">
@@ -300,8 +308,8 @@ export function AnalyticsCharts({
                   Comparar Alumno con el Grupo
                 </h3>
                 <p className="text-xs text-slate-700 truncate">
-                  {hoveredCompareIdx !== null
-                    ? `${MODULES[hoveredCompareIdx].label}: Top ${topCount} ${topNSeries[hoveredCompareIdx].toFixed(1)} · Grupo ${cohortSeries[hoveredCompareIdx].toFixed(1)} · ${selectedStudent?.fullName.split(' ')[0]} ${studentSeries[hoveredCompareIdx]}`
+                  {hoveredCompareIdx !== null && activeModules[hoveredCompareIdx]
+                    ? `${activeModules[hoveredCompareIdx].label}: Top ${topCount} ${topNSeries[hoveredCompareIdx]?.toFixed(1) ?? '0.0'} · Grupo ${cohortSeries[hoveredCompareIdx]?.toFixed(1) ?? '0.0'} · ${selectedStudent?.fullName.split(' ')[0]} ${studentSeries[hoveredCompareIdx] ?? 0}`
                     : `Viendo las notas de #${selectedStudent?.rank} ${selectedStudent?.fullName}`}
                 </p>
               </div>
@@ -385,10 +393,10 @@ export function AnalyticsCharts({
                 points={buildPolyline(studentSeries)}
               />
 
-              {MODULES.map((mod, idx) => {
+              {activeModules.map((mod, idx) => {
                 const x = xPosLine(idx);
                 const isHover = hoveredCompareIdx === idx;
-                const studentVal = studentSeries[idx];
+                const studentVal = studentSeries[idx] ?? 0;
                 const isStudentLow = studentVal < PASSING_THRESHOLD;
                 return (
                   <g
