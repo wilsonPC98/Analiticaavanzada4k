@@ -85,7 +85,11 @@ export function AnalyticsCharts({
     : null;
 
   return (
-    <section id="comparativa" className="scroll-mt-20 space-y-4">
+    <section
+      id="comparativa"
+      data-tour-target="module-charts"
+      className="scroll-mt-20 space-y-4"
+    >
       <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h2 className="font-display text-xl sm:text-2xl font-bold text-slate-950">

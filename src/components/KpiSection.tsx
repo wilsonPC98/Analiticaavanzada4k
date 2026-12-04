@@ -98,11 +98,8 @@ export function KpiSection({
     <section className="space-y-6">
       {/* 4 Tarjetas de Resumen del Grupo */}
       <div
-        className={`grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4 rounded-3xl transition-all ${
-          activeTourTarget === 'kpi-cards'
-            ? 'ring-2 ring-blue-600/85 ring-offset-4 bg-blue-50/25 p-1.5 -m-1.5'
-            : ''
-        }`}
+        data-tour-target="kpi-cards"
+        className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
       >
         <button
           type="button"
@@ -110,7 +107,7 @@ export function KpiSection({
             onOpenKpiModal({
               type: 'cohort',
               title: 'Promedio General del Grupo',
-              subtitle: `Notas y promedios de los ${totalStudents} estudiantes en los 6 módulos`,
+              subtitle: `Notas y promedios de los ${totalStudents} ${totalStudents === 1 ? 'estudiante' : 'estudiantes'} en los 6 módulos`,
               highlightValue: `${cohortAverage.toFixed(2)} pts`,
               highlightLabel: 'Promedio del grupo',
               students: orderedByRank,
@@ -132,7 +129,9 @@ export function KpiSection({
             <span className="text-xs font-medium text-slate-600">puntos</span>
           </div>
           <div className="mt-2 flex items-center justify-between gap-2 text-xs flex-wrap">
-            <span className="text-slate-600 font-medium">{totalStudents} estudiantes</span>
+            <span className="text-slate-600 font-medium">
+              {totalStudents} {totalStudents === 1 ? 'estudiante' : 'estudiantes'}
+            </span>
             <span className="inline-flex items-center gap-1 font-semibold text-blue-700 group-hover:translate-x-0.5 transition-transform whitespace-nowrap">
               <span>Ver lista</span>
               <ArrowRight className="h-3 w-3" aria-hidden="true" />
@@ -260,16 +259,12 @@ export function KpiSection({
         </button>
       </div>
 
-      {/* Bloque Central + Gráficas Comparativas */}
-      <div
-        className={`space-y-6 rounded-3xl transition-all ${
-          activeTourTarget === 'top-and-charts'
-            ? 'ring-2 ring-blue-600/85 ring-offset-4 bg-blue-50/20 p-1.5 -m-1.5'
-            : ''
-        }`}
-      >
+      {/* Bloque Central: Mejores Promedios (Top configurable con números a color) + Dona */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12 items-stretch">
-        <div className="glass-panel rounded-3xl p-5 sm:p-6 xl:col-span-7 flex flex-col justify-between min-w-0 overflow-hidden">
+        <div
+          data-tour-target="top-honor"
+          className="glass-panel rounded-3xl p-5 sm:p-6 xl:col-span-7 flex flex-col justify-between min-w-0 overflow-hidden"
+        >
           <div>
             <div className="flex flex-col gap-4 pb-4 border-b border-slate-200/80">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -478,7 +473,10 @@ export function KpiSection({
         </div>
 
         {/* Gráfico de Dona general */}
-        <div className="glass-panel rounded-3xl p-5 sm:p-6 xl:col-span-5 min-w-0 overflow-hidden">
+        <div
+          data-tour-target="grade-donut"
+          className="glass-panel rounded-3xl p-5 sm:p-6 xl:col-span-5 min-w-0 overflow-hidden"
+        >
           <GradeDonutChart
             students={allStudents}
             title="¿Cómo están todas las notas?"
@@ -495,7 +493,6 @@ export function KpiSection({
         selectedStudentId={selectedStudentId}
         onSelectStudent={onSelectStudent}
       />
-      </div>
     </section>
   );
 }

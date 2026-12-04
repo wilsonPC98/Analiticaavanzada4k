@@ -186,13 +186,7 @@ export function ExcelSheetView({
   };
 
   return (
-    <section
-      className={`space-y-5 rounded-3xl transition-all ${
-        activeTourTarget === 'excel-grid'
-          ? 'ring-2 ring-blue-600/85 ring-offset-4 bg-blue-50/20 p-1.5 -m-1.5'
-          : ''
-      }`}
-    >
+    <section data-tour-target="excel-grid" className="space-y-5">
       {/* Encabezado y botones sencillos tipo Excel */}
       <div className="glass-panel rounded-3xl p-5 sm:p-6 space-y-4 min-w-0 overflow-hidden">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">

@@ -31,6 +31,7 @@ export function TopBar({
 }: TopBarProps) {
   return (
     <header
+      data-tour-target="top-actions"
       className={`glass-panel rounded-2xl px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3 min-w-0 overflow-hidden transition-shadow ${
         highlighted ? 'ring-2 ring-blue-600 ring-offset-2' : ''
       }`}

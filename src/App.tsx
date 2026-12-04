@@ -183,13 +183,6 @@ export default function App() {
     setActiveKpiModal(null);
     setTourStepIndex(clamped);
     setActiveSection(step.section);
-    window.setTimeout(() => {
-      if (step.id === 'top-and-charts') {
-        window.scrollTo({ top: 180, behavior: 'smooth' });
-      } else {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
-    }, 60);
   };
 
   const handleDismissHelperBanner = () => {

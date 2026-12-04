@@ -161,14 +161,7 @@ export function GradesTable({
   ];
 
   return (
-    <section
-      id="calificaciones"
-      className={`space-y-5 rounded-3xl transition-all ${
-        activeTourTarget === 'full-table'
-          ? 'ring-2 ring-blue-600/85 ring-offset-4 bg-blue-50/20 p-1.5 -m-1.5'
-          : ''
-      }`}
-    >
+    <section id="calificaciones" className="space-y-5">
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12 items-stretch">
         <div className="glass-panel rounded-3xl p-5 sm:p-6 xl:col-span-7 flex flex-col justify-between min-w-0 overflow-hidden">
           <div>
@@ -238,7 +231,10 @@ export function GradesTable({
       </div>
 
       {/* Tabla de Calificaciones */}
-      <div className="glass-panel rounded-3xl overflow-hidden">
+      <div
+        data-tour-target="full-table"
+        className="glass-panel rounded-3xl overflow-hidden"
+      >
         <div className="p-4 sm:p-5 border-b border-slate-200/70 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="neu-inset relative flex items-center rounded-xl px-3.5 py-2 w-full lg:max-w-sm">
             <Search className="h-4 w-4 text-slate-600 shrink-0 mr-2.5" aria-hidden="true" />
