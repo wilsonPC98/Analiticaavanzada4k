@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
-import { ArrowLeft, Compass, X } from 'lucide-react';
+import { ArrowLeft, Compass, X, MonitorDown } from 'lucide-react';
 import { Sidebar, DashboardSection } from './components/Sidebar';
 import { TopBar } from './components/TopBar';
 import { KpiSection } from './components/KpiSection';
@@ -14,6 +14,11 @@ import { ExcelSheetView } from './components/ExcelSheetView';
 import { ExternalDownloadPage } from './components/ExternalDownloadPage';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { GuidedTour, TOUR_STEPS, TourTargetId } from './components/GuidedTour';
+import {
+  DownloadAppModal,
+  DownloadModalReason,
+} from './components/DownloadAppModal';
+import { usePWAInstall } from './hooks/usePWAInstall';
 import {
   EXAMPLE_DATASETS,
   ExampleDataset,
@@ -36,12 +41,13 @@ function loadGuideDismissed(): boolean {
   }
 }
 
-function loadInitialStudents(): StudentRecord[] {
+function loadInitialStudents(isDemoMode: boolean): StudentRecord[] {
+  if (isDemoMode) return EXAMPLE_DATASETS[0].students;
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return INITIAL_STUDENTS;
     const parsed = JSON.parse(raw) as StudentRecord[];
-    if (!Array.isArray(parsed)) return INITIAL_STUDENTS;
+    if (!Array.isArray(parsed) || parsed.length === 0) return INITIAL_STUDENTS;
     return parsed;
   } catch {
     return INITIAL_STUDENTS;
@@ -79,7 +85,15 @@ function shouldShowExternalLanding(): boolean {
 }
 
 export default function App() {
-  const [students, setStudents] = useState<StudentRecord[]>(loadInitialStudents);
+  const { isInstalled } = usePWAInstall();
+  const isDemoMode = !isInstalled;
+
+  const [students, setStudents] = useState<StudentRecord[]>(() =>
+    loadInitialStudents(!window.matchMedia('(display-mode: standalone)').matches)
+  );
+  const [activeExampleId, setActiveExampleId] = useState<string>(
+    EXAMPLE_DATASETS[0].id
+  );
   const [isExternalLanding, setIsExternalLanding] = useState<boolean>(
     shouldShowExternalLanding
   );
@@ -87,6 +101,8 @@ export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [topCount, setTopCount] = useState<number>(5);
   const [activeKpiModal, setActiveKpiModal] = useState<KpiModalPayload | null>(null);
+  const [downloadModalReason, setDownloadModalReason] =
+    useState<DownloadModalReason | null>(null);
 
   const [tableFilter, setTableFilter] = useState<StatusFilter>('all');
   const [sortField, setSortField] = useState<SortField>('rank');
@@ -112,6 +128,7 @@ export default function App() {
   );
 
   const hasModifications = useMemo(() => {
+    if (isDemoMode) return false;
     if (students.length !== INITIAL_STUDENTS.length) return true;
     return students.some((s, idx) => {
       const orig = INITIAL_STUDENTS[idx];
@@ -121,15 +138,23 @@ export default function App() {
         (key) => s.grades[key] !== orig.grades[key]
       );
     });
-  }, [students]);
+  }, [students, isDemoMode]);
 
   useEffect(() => {
+    if (isDemoMode) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(students));
     } catch {
       // Ignore storage quota errors silently
     }
-  }, [students]);
+  }, [students, isDemoMode]);
+
+  // Si está en app instalada, cargar los datos guardados del docente
+  useEffect(() => {
+    if (!isDemoMode) {
+      setStudents(loadInitialStudents(false));
+    }
+  }, [isDemoMode]);
 
   useEffect(() => {
     if (!toastMessage) return;
@@ -198,8 +223,24 @@ export default function App() {
     setTourOpen(false);
     if (completed) {
       handleDismissHelperBanner();
-      setToastMessage('Guía completada. Puedes abrirla de nuevo cuando quieras desde «Guía».');
+      if (isDemoMode) {
+        setDownloadModalReason('tour-complete');
+      } else {
+        setToastMessage('Guía completada. Puedes abrirla de nuevo cuando quieras desde «Guía».');
+      }
     }
+  };
+
+  const handleSelectExampleInDashboard = (dataset: ExampleDataset) => {
+    setActiveExampleId(dataset.id);
+    setStudents(dataset.students);
+    setSelectedStudentId(dataset.students[0].id);
+    setTopCount(Math.min(5, dataset.students.length));
+    setTableFilter('all');
+    setSortField('rank');
+    setSortDir('asc');
+    setDetailedContextLabel(dataset.title);
+    setToastMessage(`Mostrando: ${dataset.title}`);
   };
 
   const handleUpdateGrade = (
@@ -280,6 +321,7 @@ export default function App() {
   };
 
   const handleLoadExample = (dataset: ExampleDataset, goToSection: 'inicio' | 'lista') => {
+    setActiveExampleId(dataset.id);
     setStudents(dataset.students);
     setSelectedStudentId(dataset.students[0].id);
     setTopCount(Math.min(5, dataset.students.length));
@@ -292,6 +334,10 @@ export default function App() {
   };
 
   const handleStartBlank = () => {
+    if (isDemoMode) {
+      setDownloadModalReason('demo-limit');
+      return;
+    }
     const empty = [createEmptyStudent(1)];
     setStudents(empty);
     setSelectedStudentId(empty[0].id);
@@ -345,10 +391,12 @@ export default function App() {
         studentCount={analytics.enriched.length}
         alertCount={analytics.alertStudentsCount}
         isOpen={sidebarOpen}
+        isDemoMode={isDemoMode}
         onClose={() => setSidebarOpen(false)}
         onSelectSection={handleSelectSection}
         onExportCsv={handleExportCsv}
         onStartTour={handleStartTour}
+        onOpenDownloadModal={() => setDownloadModalReason('install')}
       />
 
       <div className="flex-1 min-w-0 flex flex-col gap-6">
@@ -356,14 +404,58 @@ export default function App() {
           activeSection={activeSection}
           sidebarOpen={sidebarOpen}
           highlighted={activeTourTarget === 'top-actions'}
+          isDemoMode={isDemoMode}
           onOpenSidebar={() => setSidebarOpen(true)}
           onNavigateExcel={() => handleSelectSection('excel')}
           onCopyInviteLink={handleCopyInviteLink}
           onExportCsv={handleExportCsv}
           onStartTour={handleStartTour}
+          onOpenDownloadModal={() => setDownloadModalReason('install')}
         />
 
         <main className="flex-1 space-y-6 min-w-0">
+          {isDemoMode && (
+            <div className="glass-panel rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 min-w-0 overflow-hidden">
+              <div className="flex flex-wrap items-center gap-2 min-w-0">
+                <span className="text-xs font-bold text-blue-700 whitespace-nowrap">
+                  Modo Demostración (Solo ejemplos):
+                </span>
+                <div
+                  role="group"
+                  aria-label="Cambiar ejemplo mostrado"
+                  className="neu-inset inline-flex flex-wrap items-center rounded-xl p-1 gap-0.5"
+                >
+                  {EXAMPLE_DATASETS.map((ds, idx) => {
+                    const active = activeExampleId === ds.id;
+                    return (
+                      <button
+                        key={ds.id}
+                        type="button"
+                        onClick={() => handleSelectExampleInDashboard(ds)}
+                        className={`rounded-lg px-2.5 py-1 text-xs font-medium whitespace-nowrap cursor-pointer transition-all ${
+                          active
+                            ? 'bg-white text-slate-950 shadow-sm font-semibold'
+                            : 'text-slate-700 hover:text-slate-950'
+                        }`}
+                      >
+                        Ejemplo {idx + 1}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setDownloadModalReason('install')}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 hover:underline whitespace-nowrap cursor-pointer"
+              >
+                <MonitorDown className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>¿Lista para trabajar con tus alumnos? Descarga la App</span>
+              </button>
+            </div>
+          )}
+
           {activeSection === 'inicio' && !helperBannerDismissed && !tourOpen && (
             <div className="glass-panel rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 min-w-0 overflow-hidden">
               <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -372,7 +464,7 @@ export default function App() {
                 </div>
                 <p className="text-xs sm:text-sm text-slate-800 leading-snug">
                   <strong className="text-slate-950">¿Primera vez usando la plataforma?</strong>{' '}
-                  Recorre todas las funciones en 5 pasos sencillos o haz clic en cualquier tarjeta para ver el detalle.
+                  Recorre todas las funciones en 7 pasos sencillos y al finalizar descarga la aplicación en tu equipo.
                 </p>
               </div>
 
@@ -451,6 +543,7 @@ export default function App() {
                 sortField={sortField}
                 sortDir={sortDir}
                 hasModifications={hasModifications}
+                isDemoMode={isDemoMode}
                 activeTourTarget={activeTourTarget}
                 onFilterChange={setTableFilter}
                 onSortChange={(field, dir) => {
@@ -461,6 +554,7 @@ export default function App() {
                 onUpdateGrade={handleUpdateGrade}
                 onResetGrades={handleResetToSample}
                 onNavigateExcel={() => handleSelectSection('excel')}
+                onRequestAppDownload={() => setDownloadModalReason('demo-limit')}
               />
             </div>
           )}
@@ -469,11 +563,13 @@ export default function App() {
             <ExcelSheetView
               students={students}
               hasModifications={hasModifications}
+              isDemoMode={isDemoMode}
               activeTourTarget={activeTourTarget}
               onReplaceAllStudents={handleReplaceAllStudents}
               onAppendStudents={handleAppendStudents}
               onResetToSample={handleResetToSample}
               onGoToInicio={() => handleSelectSection('inicio')}
+              onRequestAppDownload={() => setDownloadModalReason('demo-limit')}
             />
           )}
         </main>
@@ -510,8 +606,18 @@ export default function App() {
       <GuidedTour
         isOpen={tourOpen}
         stepIndex={tourStepIndex}
+        isDemoMode={isDemoMode}
         onChangeStep={handleTourStepChange}
         onClose={handleCloseTour}
+      />
+
+      <DownloadAppModal
+        reason={downloadModalReason}
+        onClose={() => setDownloadModalReason(null)}
+        onOpenExternalPage={() => {
+          setDownloadModalReason(null);
+          openExternalLanding();
+        }}
       />
 
       <OfflineIndicator />

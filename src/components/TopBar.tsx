@@ -1,16 +1,24 @@
-import { PanelLeftOpen, FileSpreadsheet, Download, Share2, Compass } from 'lucide-react';
+import {
+  PanelLeftOpen,
+  FileSpreadsheet,
+  Download,
+  Share2,
+  Compass,
+  MonitorDown,
+} from 'lucide-react';
 import { DashboardSection } from './Sidebar';
-import { PWAInstallButton } from './PWAInstallButton';
 
 interface TopBarProps {
   activeSection: DashboardSection;
   sidebarOpen: boolean;
   highlighted?: boolean;
+  isDemoMode?: boolean;
   onOpenSidebar: () => void;
   onNavigateExcel: () => void;
   onCopyInviteLink: () => void;
   onExportCsv: () => void;
   onStartTour: () => void;
+  onOpenDownloadModal: () => void;
 }
 
 const SECTION_TITLES: Record<DashboardSection, string> = {
@@ -23,11 +31,13 @@ export function TopBar({
   activeSection,
   sidebarOpen,
   highlighted = false,
+  isDemoMode = true,
   onOpenSidebar,
   onNavigateExcel,
   onCopyInviteLink,
   onExportCsv,
   onStartTour,
+  onOpenDownloadModal,
 }: TopBarProps) {
   return (
     <header
@@ -84,27 +94,38 @@ export function TopBar({
           <span>Enviar enlace</span>
         </button>
 
-        <PWAInstallButton variant="topbar" />
-
-        {activeSection !== 'excel' && (
+        {isDemoMode ? (
           <button
             type="button"
-            onClick={onNavigateExcel}
-            className="neu-control hidden lg:inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-900 hover:text-blue-700 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-600"
+            onClick={onOpenDownloadModal}
+            className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-3.5 sm:px-4 py-2 text-xs font-semibold text-white shadow-[0_6px_16px_-4px_rgba(37,99,235,0.45)] transition-all duration-150 hover:bg-blue-700 active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
           >
-            <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
-            <span>Pegar o escribir notas</span>
+            <MonitorDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>Descargar App</span>
           </button>
-        )}
+        ) : (
+          <>
+            {activeSection !== 'excel' && (
+              <button
+                type="button"
+                onClick={onNavigateExcel}
+                className="neu-control hidden lg:inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-900 hover:text-blue-700 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-600"
+              >
+                <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+                <span>Pegar o escribir notas</span>
+              </button>
+            )}
 
-        <button
-          type="button"
-          onClick={onExportCsv}
-          className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-3.5 sm:px-4 py-2 text-xs font-semibold text-white shadow-[0_6px_16px_-4px_rgba(37,99,235,0.45)] transition-all duration-150 hover:bg-blue-700 active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-        >
-          <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span>Descargar en Excel</span>
-        </button>
+            <button
+              type="button"
+              onClick={onExportCsv}
+              className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-3.5 sm:px-4 py-2 text-xs font-semibold text-white shadow-[0_6px_16px_-4px_rgba(37,99,235,0.45)] transition-all duration-150 hover:bg-blue-700 active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+            >
+              <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Descargar en Excel</span>
+            </button>
+          </>
+        )}
       </div>
     </header>
   );

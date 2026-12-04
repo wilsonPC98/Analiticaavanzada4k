@@ -8,6 +8,7 @@ import {
   RotateCcw,
   FileSpreadsheet,
   Pencil,
+  MonitorDown,
 } from 'lucide-react';
 import {
   EnrichedStudent,
@@ -31,6 +32,7 @@ interface GradesTableProps {
   sortField: SortField;
   sortDir: SortDirection;
   hasModifications: boolean;
+  isDemoMode?: boolean;
   activeTourTarget?: TourTargetId | null;
   onFilterChange: (filter: StatusFilter) => void;
   onSortChange: (field: SortField, dir: SortDirection) => void;
@@ -38,6 +40,7 @@ interface GradesTableProps {
   onUpdateGrade: (studentId: string, moduleKey: ModuleKey, newValue: number) => void;
   onResetGrades: () => void;
   onNavigateExcel: () => void;
+  onRequestAppDownload: () => void;
 }
 
 export function GradesTable({
@@ -48,6 +51,7 @@ export function GradesTable({
   sortField,
   sortDir,
   hasModifications,
+  isDemoMode = true,
   activeTourTarget = null,
   onFilterChange,
   onSortChange,
@@ -55,6 +59,7 @@ export function GradesTable({
   onUpdateGrade,
   onResetGrades,
   onNavigateExcel,
+  onRequestAppDownload,
 }: GradesTableProps) {
   const [search, setSearch] = useState('');
   const [editingCell, setEditingCell] = useState<{
@@ -125,6 +130,10 @@ export function GradesTable({
   };
 
   const startEdit = (studentId: string, moduleKey: ModuleKey, currentValue: number) => {
+    if (isDemoMode) {
+      onRequestAppDownload();
+      return;
+    }
     setEditingCell({ studentId, moduleKey });
     setDraftValue(String(currentValue));
   };
@@ -169,7 +178,9 @@ export function GradesTable({
               Lista Completa de Estudiantes y Notas
             </h1>
             <p className="mt-1 text-sm text-slate-700">
-              Haz clic encima de cualquier nota para cambiarla al momento, o entra a «Escribir o Pegar Notas» si quieres copiar una lista entera desde Excel.
+              {isDemoMode
+                ? 'Estás explorando un ejemplo de muestra. Puedes buscar, filtrar y ordenar, y al descargar la App podrás cambiar notas y pegar tu grupo real desde Excel.'
+                : 'Haz clic encima de cualquier nota para cambiarla al momento, o entra a «Escribir o Pegar Notas» si quieres copiar una lista entera desde Excel.'}
             </p>
           </div>
 
@@ -198,24 +209,37 @@ export function GradesTable({
           </div>
 
           <div className="mt-5 flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              onClick={onNavigateExcel}
-              className="neu-control inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-900 hover:text-blue-700 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-600"
-            >
-              <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
-              <span>Escribir o pegar en tabla tipo Excel</span>
-            </button>
-
-            {hasModifications && (
+            {isDemoMode ? (
               <button
                 type="button"
-                onClick={onResetGrades}
-                className="neu-control inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-medium text-rose-700 hover:text-rose-900 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-600"
+                onClick={onRequestAppDownload}
+                className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-[0_6px_16px_-4px_rgba(37,99,235,0.45)] hover:bg-blue-700 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-600"
               >
-                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Volver al ejemplo inicial</span>
+                <MonitorDown className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Descargar App para editar o cargar tu grupo</span>
               </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={onNavigateExcel}
+                  className="neu-control inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-900 hover:text-blue-700 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-600"
+                >
+                  <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+                  <span>Escribir o pegar en tabla tipo Excel</span>
+                </button>
+
+                {hasModifications && (
+                  <button
+                    type="button"
+                    onClick={onResetGrades}
+                    className="neu-control inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-medium text-rose-700 hover:text-rose-900 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-600"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Volver al ejemplo inicial</span>
+                  </button>
+                )}
+              </>
             )}
           </div>
         </div>
@@ -441,13 +465,19 @@ export function GradesTable({
                               <button
                                 type="button"
                                 onClick={() => startEdit(student.id, mod.key, grade)}
-                                title={`Editar ${mod.label} (${grade} pts)`}
+                                title={
+                                  isDemoMode
+                                    ? 'Descarga la App para editar calificaciones'
+                                    : `Editar ${mod.label} (${grade} pts)`
+                                }
                                 className={`group/cell inline-flex items-center justify-end gap-1 rounded-lg px-2 py-1 font-mono-tabular text-xs transition-colors cursor-pointer ${cellColorClasses}`}
                               >
-                                <Pencil
-                                  className="h-2.5 w-2.5 opacity-0 group-hover/cell:opacity-60 transition-opacity"
-                                  aria-hidden="true"
-                                />
+                                {!isDemoMode && (
+                                  <Pencil
+                                    className="h-2.5 w-2.5 opacity-0 group-hover/cell:opacity-60 transition-opacity"
+                                    aria-hidden="true"
+                                  />
+                                )}
                                 <span>{grade}</span>
                               </button>
                             )}

@@ -7,6 +7,8 @@ import {
   Upload,
   ArrowRight,
   Eraser,
+  MonitorDown,
+  Lock,
 } from 'lucide-react';
 import {
   MODULES,
@@ -22,11 +24,13 @@ import { TourTargetId } from './GuidedTour';
 interface ExcelSheetViewProps {
   students: StudentRecord[];
   hasModifications: boolean;
+  isDemoMode?: boolean;
   activeTourTarget?: TourTargetId | null;
   onReplaceAllStudents: (next: StudentRecord[], message?: string) => void;
   onAppendStudents: (added: StudentRecord[]) => void;
   onResetToSample: () => void;
   onGoToInicio: () => void;
+  onRequestAppDownload: () => void;
 }
 
 type SheetColumnKey = 'nombre' | 'apellido' | ModuleKey;
@@ -45,11 +49,13 @@ const SHEET_COLUMNS: { key: SheetColumnKey; label: string; letter: string; isNum
 export function ExcelSheetView({
   students,
   hasModifications,
+  isDemoMode = true,
   activeTourTarget = null,
   onReplaceAllStudents,
   onAppendStudents,
   onResetToSample,
   onGoToInicio,
+  onRequestAppDownload,
 }: ExcelSheetViewProps) {
   const [pasteBoxOpen, setPasteBoxOpen] = useState(false);
   const [rawPasteText, setRawPasteText] = useState('');
@@ -62,6 +68,10 @@ export function ExcelSheetView({
     colKey: SheetColumnKey,
     value: string
   ) => {
+    if (isDemoMode) {
+      onRequestAppDownload();
+      return;
+    }
     const next = students.map((student, idx) => {
       if (idx !== rowIndex) return student;
       if (colKey === 'nombre') return { ...student, nombre: value };
@@ -192,76 +202,112 @@ export function ExcelSheetView({
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h1 className="font-display text-xl sm:text-2xl font-bold text-slate-950">
-              Escribir o Pegar Notas (como en Excel)
+              {isDemoMode
+                ? 'Vista previa: Hoja tipo Excel (Solo en la App)'
+                : 'Escribir o Pegar Notas (como en Excel)'}
             </h1>
             <p className="mt-1 text-sm text-slate-700">
-              Copia las filas de tu hoja de Excel y pégalas directamente (<kbd className="font-mono-tabular text-xs font-semibold text-slate-900 bg-white/90 px-1.5 py-0.5 rounded border border-slate-300">Ctrl+V</kbd>) en cualquier cuadro de abajo, o escribe a mano cada nota. Todo se calcula solo.
+              {isDemoMode
+                ? 'En esta página web solo puedes ver cómo luce la hoja con datos de ejemplo. Descarga la App en tu PC o celular para escribir o pegar tus listas reales desde Excel y guardar tu curso.'
+                : (
+                  <>
+                    Copia las filas de tu hoja de Excel y pégalas directamente (<kbd className="font-mono-tabular text-xs font-semibold text-slate-900 bg-white/90 px-1.5 py-0.5 rounded border border-slate-300">Ctrl+V</kbd>) en cualquier cuadro de abajo, o escribe a mano cada nota. Todo se calcula solo.
+                  </>
+                )}
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={onGoToInicio}
-            className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white shadow-[0_6px_16px_-4px_rgba(37,99,235,0.45)] transition-all duration-150 hover:bg-blue-700 whitespace-nowrap shrink-0 self-start lg:self-auto cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-600"
-          >
-            <span>Ver resultados en Inicio</span>
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
+          <div className="flex flex-wrap items-center gap-2 shrink-0 self-start lg:self-auto">
+            {isDemoMode && (
+              <button
+                type="button"
+                onClick={onRequestAppDownload}
+                className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white shadow-[0_6px_16px_-4px_rgba(37,99,235,0.45)] transition-all duration-150 hover:bg-blue-700 whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-600"
+              >
+                <MonitorDown className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Descargar App para usar Excel</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={onGoToInicio}
+              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-600 ${
+                isDemoMode
+                  ? 'neu-control text-slate-900 hover:text-blue-700'
+                  : 'bg-blue-600 text-white shadow-[0_6px_16px_-4px_rgba(37,99,235,0.45)] hover:bg-blue-700'
+              }`}
+            >
+              <span>Ver resultados en Inicio</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
         </div>
 
         {/* Acciones de la hoja */}
-        <div className="pt-3 border-t border-slate-200/70 flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => setPasteBoxOpen((prev) => !prev)}
-            className={`neu-control inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
-              pasteBoxOpen ? 'text-blue-700' : 'text-slate-900'
-            }`}
-          >
-            <ClipboardPaste className="h-3.5 w-3.5 text-blue-600" aria-hidden="true" />
-            <span>{pasteBoxOpen ? 'Cerrar cuadro de pegado' : 'Pegar lista completa desde Excel'}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleAddRow}
-            className="neu-control inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-900 whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <Plus className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
-            <span>Agregar estudiante</span>
-          </button>
-
-          <label className="neu-control inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-900 whitespace-nowrap shrink-0 cursor-pointer">
-            <Upload className="h-3.5 w-3.5 text-slate-700" aria-hidden="true" />
-            <span>Subir archivo de Excel (CSV)</span>
-            <input
-              type="file"
-              accept=".csv,.tsv,.txt"
-              onChange={handleFileUpload}
-              className="sr-only"
-            />
-          </label>
-
-          <button
-            type="button"
-            onClick={handleClearSheet}
-            className="neu-control inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-800 hover:text-rose-800 whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <Eraser className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Borrar todo</span>
-          </button>
-
-          {hasModifications && (
+        {isDemoMode ? (
+          <div className="pt-3 border-t border-slate-200/70 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-blue-50/75 border border-blue-200/70 px-4 py-3 text-xs text-slate-800">
+            <span className="inline-flex items-center gap-2 font-medium">
+              <Lock className="h-3.5 w-3.5 text-blue-700 shrink-0" aria-hidden="true" />
+              <span>
+                Modo Demostración Web: la edición, pegado desde Excel y carga de archivos se desbloquean al instalar la aplicación en tu PC o móvil.
+              </span>
+            </span>
+          </div>
+        ) : (
+          <div className="pt-3 border-t border-slate-200/70 flex flex-wrap items-center gap-2.5">
             <button
               type="button"
-              onClick={onResetToSample}
-              className="neu-control inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold text-rose-800 whitespace-nowrap shrink-0 cursor-pointer"
+              onClick={() => setPasteBoxOpen((prev) => !prev)}
+              className={`neu-control inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
+                pasteBoxOpen ? 'text-blue-700' : 'text-slate-900'
+              }`}
             >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Volver al ejemplo inicial</span>
+              <ClipboardPaste className="h-3.5 w-3.5 text-blue-600" aria-hidden="true" />
+              <span>{pasteBoxOpen ? 'Cerrar cuadro de pegado' : 'Pegar lista completa desde Excel'}</span>
             </button>
-          )}
-        </div>
+
+            <button
+              type="button"
+              onClick={handleAddRow}
+              className="neu-control inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-900 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+              <span>Agregar estudiante</span>
+            </button>
+
+            <label className="neu-control inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-900 whitespace-nowrap shrink-0 cursor-pointer">
+              <Upload className="h-3.5 w-3.5 text-slate-700" aria-hidden="true" />
+              <span>Subir archivo de Excel (CSV)</span>
+              <input
+                type="file"
+                accept=".csv,.tsv,.txt"
+                onChange={handleFileUpload}
+                className="sr-only"
+              />
+            </label>
+
+            <button
+              type="button"
+              onClick={handleClearSheet}
+              className="neu-control inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-800 hover:text-rose-800 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Eraser className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Borrar todo</span>
+            </button>
+
+            {hasModifications && (
+              <button
+                type="button"
+                onClick={onResetToSample}
+                className="neu-control inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold text-rose-800 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Volver al ejemplo inicial</span>
+              </button>
+            )}
+          </div>
+        )}
 
         {/* Cuadro para pegar toda la lista de golpe */}
         {pasteBoxOpen && (
@@ -393,11 +439,22 @@ export function ExcelSheetView({
                             min={col.isNumeric ? 0 : undefined}
                             max={col.isNumeric ? 100 : undefined}
                             value={rawVal}
+                            readOnly={isDemoMode}
                             placeholder={col.isNumeric ? '0' : col.label}
                             aria-label={`${col.label} fila ${rowIdx + 1}`}
+                            onClick={isDemoMode ? onRequestAppDownload : undefined}
                             onChange={(e) => handleCellChange(rowIdx, col.key, e.target.value)}
-                            onPaste={(e) => handleCellPaste(e, rowIdx, colIdx)}
+                            onPaste={(e) => {
+                              if (isDemoMode) {
+                                e.preventDefault();
+                                onRequestAppDownload();
+                                return;
+                              }
+                              handleCellPaste(e, rowIdx, colIdx);
+                            }}
                             className={`w-full bg-transparent px-3 py-2 placeholder:text-slate-500 focus:bg-white focus:outline-2 focus:outline-blue-600 focus:outline-offset-[-2px] ${
+                              isDemoMode ? 'cursor-pointer' : ''
+                            } ${
                               col.isNumeric
                                 ? 'text-right font-mono-tabular'
                                 : 'text-left text-slate-950 font-medium'
@@ -414,9 +471,19 @@ export function ExcelSheetView({
                     <td className="py-1.5 px-2 text-center">
                       <button
                         type="button"
-                        onClick={() => handleDeleteRow(rowIdx)}
-                        aria-label={`Eliminar fila ${rowIdx + 1}`}
-                        title="Eliminar fila"
+                        onClick={() =>
+                          isDemoMode ? onRequestAppDownload() : handleDeleteRow(rowIdx)
+                        }
+                        aria-label={
+                          isDemoMode
+                            ? 'Descarga la App para modificar filas'
+                            : `Eliminar fila ${rowIdx + 1}`
+                        }
+                        title={
+                          isDemoMode
+                            ? 'Disponible al descargar la App'
+                            : 'Eliminar fila'
+                        }
                         className="rounded-lg p-1.5 text-slate-600 hover:text-rose-800 hover:bg-rose-50 transition-colors cursor-pointer"
                       >
                         <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -431,15 +498,31 @@ export function ExcelSheetView({
 
         <div className="px-4 py-3 border-t border-slate-200/70 bg-white/65 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-700">
           <span>
-            Tip: Selecciona un bloque de celdas en Excel y presiona <strong className="text-slate-950">Ctrl+V</strong> en la primera celda donde quieras pegarlo.
+            {isDemoMode
+              ? 'Vista previa de demostración: descarga la App para pegar tus listas desde Excel con Ctrl+V.'
+              : (
+                <>
+                  Tip: Selecciona un bloque de celdas en Excel y presiona <strong className="text-slate-950">Ctrl+V</strong> en la primera celda donde quieras pegarlo.
+                </>
+              )}
           </span>
-          <button
-            type="button"
-            onClick={handleAddRow}
-            className="font-semibold text-blue-700 hover:underline cursor-pointer"
-          >
-            + Insertar nueva fila
-          </button>
+          {isDemoMode ? (
+            <button
+              type="button"
+              onClick={onRequestAppDownload}
+              className="font-semibold text-blue-700 hover:underline cursor-pointer"
+            >
+              Descargar App →
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={handleAddRow}
+              className="font-semibold text-blue-700 hover:underline cursor-pointer"
+            >
+              + Insertar nueva fila
+            </button>
+          )}
         </div>
       </div>
     </section>

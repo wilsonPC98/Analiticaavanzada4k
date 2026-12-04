@@ -70,24 +70,25 @@ export const TOUR_STEPS: TourStep[] = [
   {
     id: 'excel-grid',
     section: 'excel',
-    title: '06. Hoja tipo Excel para pegar notas',
+    title: '06. Hoja tipo Excel (en la App)',
     description:
-      'Funciona igual que Excel: selecciona las filas en tu archivo (Nombre, Apellido y 6 módulos), haz clic en la primera casilla y presiona Ctrl+V.',
-    tip: 'También puedes usar «Pegar lista completa desde Excel» o subir un archivo CSV guardado desde Excel.',
+      'Así se ve la hoja para cargar tus estudiantes reales: en la aplicación instalada solo copias tus filas de Excel y presionas Ctrl+V para analizarlas al instante.',
+    tip: 'En esta página web solo puedes mirar ejemplos. Descarga la App en tu PC o celular para pegar y guardar tu grupo real.',
   },
   {
     id: 'top-actions',
     section: 'inicio',
-    title: '07. Exportar, instalar y compartir',
+    title: '07. Descargar la App e iniciar',
     description:
-      'Usa «Descargar en Excel» para bajar todas las notas con promedios y puestos, «Instalar en PC» para abrirla como programa, o «Enviar enlace» para compartirla.',
-    tip: 'Todo se guarda automáticamente en tu computadora y funciona incluso si te quedas sin internet.',
+      'Aquí arriba tienes el acceso directo para descargar e instalar la aplicación en tu computadora o teléfono, además de copiar el enlace para compartir.',
+    tip: 'Al terminar este último paso te mostraremos el botón directo de descarga para que empieces a trabajar con tus alumnos.',
   },
 ];
 
 interface GuidedTourProps {
   isOpen: boolean;
   stepIndex: number;
+  isDemoMode?: boolean;
   onChangeStep: (nextIndex: number) => void;
   onClose: (completed?: boolean) => void;
 }
@@ -104,6 +105,7 @@ interface RectBox {
 export function GuidedTour({
   isOpen,
   stepIndex,
+  isDemoMode = true,
   onChangeStep,
   onClose,
 }: GuidedTourProps) {
@@ -440,7 +442,9 @@ export function GuidedTour({
               className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-semibold text-white shadow-[0_6px_16px_-4px_rgba(4,120,87,0.45)] hover:bg-emerald-800 transition-colors cursor-pointer whitespace-nowrap"
             >
               <Check className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>¡Listo, empezar!</span>
+              <span>
+                {isDemoMode ? 'Finalizar e ir a descargar' : '¡Listo, empezar!'}
+              </span>
             </button>
           ) : (
             <button

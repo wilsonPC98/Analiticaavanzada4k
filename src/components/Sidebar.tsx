@@ -5,8 +5,8 @@ import {
   Download,
   PanelLeftClose,
   Compass,
+  MonitorDown,
 } from 'lucide-react';
-import { PWAInstallButton } from './PWAInstallButton';
 
 export type DashboardSection = 'inicio' | 'lista' | 'excel';
 
@@ -15,10 +15,12 @@ interface SidebarProps {
   studentCount: number;
   alertCount: number;
   isOpen: boolean;
+  isDemoMode?: boolean;
   onClose: () => void;
   onSelectSection: (section: DashboardSection) => void;
   onExportCsv: () => void;
   onStartTour: () => void;
+  onOpenDownloadModal: () => void;
 }
 
 export function Sidebar({
@@ -26,10 +28,12 @@ export function Sidebar({
   studentCount,
   alertCount,
   isOpen,
+  isDemoMode = true,
   onClose,
   onSelectSection,
   onExportCsv,
   onStartTour,
+  onOpenDownloadModal,
 }: SidebarProps) {
   if (!isOpen) return null;
 
@@ -48,13 +52,17 @@ export function Sidebar({
     {
       id: 'lista',
       label: 'Lista de Estudiantes',
-      description: 'Ver notas y buscar alumnos',
+      description: isDemoMode
+        ? 'Explorar notas del ejemplo'
+        : 'Ver notas y buscar alumnos',
       icon: Table2,
     },
     {
       id: 'excel',
       label: 'Escribir o Pegar Notas',
-      description: 'Agregar datos como en Excel',
+      description: isDemoMode
+        ? 'Vista previa (editable en App)'
+        : 'Agregar datos como en Excel',
       icon: FileSpreadsheet,
     },
   ];
@@ -136,6 +144,11 @@ export function Sidebar({
           {/* Pie del sidebar con resumen simple */}
           <div className="space-y-2.5 pt-5 border-t border-slate-200/70">
             <div className="px-1 pb-1 space-y-1.5 text-xs text-slate-700 font-mono-tabular">
+              {isDemoMode && (
+                <div className="text-[11px] font-sans font-semibold text-blue-700 pb-0.5">
+                  Modo Demostración · Solo ejemplos
+                </div>
+              )}
               <div className="flex items-center justify-between gap-2">
                 <span>Total de alumnos</span>
                 <strong className="text-slate-950">{studentCount}</strong>
@@ -157,16 +170,25 @@ export function Sidebar({
               <span>Guía paso a paso</span>
             </button>
 
-            <PWAInstallButton variant="sidebar" />
-
-            <button
-              type="button"
-              onClick={onExportCsv}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white shadow-[0_6px_16px_-4px_rgba(37,99,235,0.45)] transition-all duration-150 hover:bg-blue-700 active:scale-[0.98] whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-            >
-              <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>Descargar en Excel</span>
-            </button>
+            {isDemoMode ? (
+              <button
+                type="button"
+                onClick={onOpenDownloadModal}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white shadow-[0_6px_16px_-4px_rgba(37,99,235,0.45)] transition-all duration-150 hover:bg-blue-700 active:scale-[0.98] whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+              >
+                <MonitorDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>Descargar App para PC</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onExportCsv}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white shadow-[0_6px_16px_-4px_rgba(37,99,235,0.45)] transition-all duration-150 hover:bg-blue-700 active:scale-[0.98] whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+              >
+                <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>Descargar en Excel</span>
+              </button>
+            )}
           </div>
         </div>
       </aside>
