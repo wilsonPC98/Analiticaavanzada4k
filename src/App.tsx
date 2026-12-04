@@ -602,8 +602,16 @@ export default function App() {
           )}
         </main>
 
-        <footer className="py-4 border-t border-slate-200/70 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between text-xs font-medium text-slate-700">
-          <span>Analítica Avanzada · {analytics.enriched.length} estudiantes · 6 módulos</span>
+        <footer className="py-4 border-t border-slate-200/70 flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between text-xs font-medium text-slate-700">
+          <span>
+            <strong className="text-slate-950">Wipuc Tech</strong> — Innovación y herramientas digitales a tu alcance ·{' '}
+            <a
+              href="mailto:negociosapk01@gmail.com"
+              className="font-semibold text-blue-700 hover:underline"
+            >
+              negociosapk01@gmail.com
+            </a>
+          </span>
           <div className="flex flex-wrap items-center gap-4">
             <span>Verde: 100 · Negro: 80 a 99 · Rojo: menos de 80</span>
             <button
@@ -618,7 +626,7 @@ export default function App() {
               onClick={openExternalLanding}
               className="font-semibold text-blue-700 hover:underline cursor-pointer"
             >
-              Ver web externa de descarga
+              Volver a la página principal
             </button>
           </div>
         </footer>

@@ -8,6 +8,8 @@ import {
   Check,
   FileSpreadsheet,
   Compass,
+  Mail,
+  Sparkles,
 } from 'lucide-react';
 import {
   EXAMPLE_DATASETS,
@@ -33,7 +35,9 @@ export function ExternalDownloadPage({
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [showInstallSteps, setShowInstallSteps] = useState(false);
   const [copiedUrl, setCopiedUrl] = useState(false);
+  const [copiedEmail, setCopiedEmail] = useState(false);
 
+  const contactEmail = 'negociosapk01@gmail.com';
   const shareUrl =
     typeof window !== 'undefined' ? window.location.origin : '/';
 
@@ -63,6 +67,27 @@ export function ExternalDownloadPage({
         document.body.removeChild(input);
         setCopiedUrl(true);
         window.setTimeout(() => setCopiedUrl(false), 2400);
+      } catch {
+        // Ignore clipboard errors silently
+      }
+    }
+  };
+
+  const handleCopyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(contactEmail);
+      setCopiedEmail(true);
+      window.setTimeout(() => setCopiedEmail(false), 2400);
+    } catch {
+      try {
+        const input = document.createElement('input');
+        input.value = contactEmail;
+        document.body.appendChild(input);
+        input.select();
+        document.execCommand('copy');
+        document.body.removeChild(input);
+        setCopiedEmail(true);
+        window.setTimeout(() => setCopiedEmail(false), 2400);
       } catch {
         // Ignore clipboard errors silently
       }
@@ -114,6 +139,12 @@ export function ExternalDownloadPage({
               className="hover:text-slate-950 hover:underline underline-offset-4 whitespace-nowrap shrink-0"
             >
               Cómo instalar
+            </a>
+            <a
+              href="#contacto"
+              className="hover:text-slate-950 hover:underline underline-offset-4 whitespace-nowrap shrink-0"
+            >
+              Contacto
             </a>
           </nav>
 
@@ -437,15 +468,108 @@ export function ExternalDownloadPage({
             </div>
           </div>
         </section>
+
+        {/* Credenciales del creador y contacto directo */}
+        <section id="contacto" className="scroll-mt-12 space-y-5">
+          <div className="space-y-1">
+            <span className="text-xs font-bold text-blue-700 uppercase tracking-wide">
+              Creador y Soluciones Digitales
+            </span>
+            <h2 className="font-display text-2xl font-bold text-slate-950">
+              Wipuc Tech — Innovación y herramientas digitales a tu alcance
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+            <div className="glass-panel rounded-3xl p-6 lg:col-span-7 flex flex-col justify-between gap-4 min-w-0 overflow-hidden">
+              <div className="space-y-3">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-[0_6px_16px_-4px_rgba(37,99,235,0.45)]">
+                    <Sparkles className="h-5 w-5" aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="font-display text-base sm:text-lg font-bold text-slate-950">
+                      Wipuc Tech
+                    </h3>
+                    <p className="text-xs font-semibold text-blue-700">
+                      Desarrollo de aplicaciones y herramientas digitales
+                    </p>
+                  </div>
+                </div>
+
+                <p className="text-sm text-slate-700 leading-relaxed">
+                  Creamos herramientas digitales prácticas pensadas para simplificar el trabajo diario. En <strong className="text-slate-950">Wipuc Tech</strong> diseñamos aplicaciones educativas, paneles de análisis de datos, hojas interactivas tipo Excel y soluciones web a la medida para docentes, profesionales y negocios.
+                </p>
+              </div>
+
+              <div className="pt-3 border-t border-slate-200/70 flex flex-wrap gap-x-6 gap-y-2 text-xs font-semibold text-slate-800">
+                <span>• Aplicaciones educativas</span>
+                <span>• Herramientas para productividad y Excel</span>
+                <span>• Desarrollo web y apps a medida</span>
+              </div>
+            </div>
+
+            <div className="glass-panel rounded-3xl p-6 lg:col-span-5 flex flex-col justify-between gap-5 min-w-0 overflow-hidden">
+              <div className="space-y-2">
+                <div className="flex items-center gap-2 text-blue-700">
+                  <Mail className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  <h3 className="font-display text-base font-bold text-slate-950">
+                    ¿Necesitas una herramienta similar?
+                  </h3>
+                </div>
+                <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                  Si buscas una aplicación personalizada para tu escuela, curso o empresa, o tienes alguna consulta, escríbeme directamente por correo:
+                </p>
+                <p className="font-mono-tabular text-sm font-bold text-slate-950 break-all pt-1">
+                  {contactEmail}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-slate-200/70">
+                <a
+                  href={`mailto:${contactEmail}?subject=Consulta%20-%20Wipuc%20Tech`}
+                  className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white shadow-[0_6px_16px_-4px_rgba(37,99,235,0.45)] hover:bg-blue-700 transition-colors whitespace-nowrap"
+                >
+                  <Mail className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>Enviar correo</span>
+                </a>
+
+                <button
+                  type="button"
+                  onClick={handleCopyEmail}
+                  className="neu-control inline-flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-slate-900 hover:text-blue-700 whitespace-nowrap cursor-pointer"
+                >
+                  {copiedEmail ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+                      <span className="text-emerald-800">Correo copiado</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5 text-blue-700" aria-hidden="true" />
+                      <span>Copiar correo</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
       </main>
 
       <footer className="border-t border-slate-200/70 bg-white/45 py-6">
-        <div className="mx-auto max-w-6xl px-5 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-medium text-slate-700">
+        <div className="mx-auto max-w-6xl px-5 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-medium text-slate-700 text-center sm:text-left">
           <span className="font-display font-bold text-slate-950">
-            Analítica Avanzada
+            Wipuc Tech — Innovación y herramientas digitales a tu alcance
           </span>
           <span>
-            Aplicación educativa segura · Tus datos permanecen privados en tu dispositivo
+            Contacto:{' '}
+            <a
+              href={`mailto:${contactEmail}`}
+              className="font-semibold text-blue-700 hover:underline"
+            >
+              {contactEmail}
+            </a>
           </span>
         </div>
       </footer>
